@@ -1,4 +1,4 @@
-import { body } from "express-validator";
+import { body, param, query } from "express-validator";
 import * as constants from "../../config/constants.js"
 
 const mongo_id = (prop_name) => body(prop_name)
@@ -33,7 +33,7 @@ export const leave = [
 ];
 
 export const my_notebooks = [
-    body("page")
+    query("page")
         .optional()
         .isInt({ min: 1 }).withMessage("Page must be a positive integer")
         .toInt()
@@ -83,5 +83,7 @@ export const remove_transaction = [
 ];
 
 export const get = [
-    mongo_id("notebook_id")
+    param("notebook_id")
+        .isMongoId()
+        .withMessage("Invalid notebook_id")
 ];

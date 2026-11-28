@@ -68,7 +68,7 @@ router.post(
 );
 
 router.get(
-    "/get",
+    "/:notebook_id",
     rateLimiter(rates.DEFAULT_RATE),
     verifyJWT,
     validators.get,
