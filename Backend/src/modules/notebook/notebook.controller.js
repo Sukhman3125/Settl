@@ -51,7 +51,7 @@ const leave = asyncHandler(async (req, res) => {
 
 const my_notebooks = asyncHandler(async (req, res) => {
     const user_id = req.user._id;
-    const page = req.body?.page ?? 1;
+    const page = Number(req.query?.page) || 1;
     const notebooks = await notebookService.my_notebooks(user_id, page);
     return res
         .status(200)

@@ -7,7 +7,9 @@ export const verifyParticipation = (select = "_id") =>
         const user_id = req.user?._id;
         if (!user_id)
             throw new ApiError(401, "Unauthorized request");
-        const notebook_id = req.body?.notebook_id;
+        const notebook_id =
+            req.params?.notebook_id ||
+            req.body?.notebook_id;
         if (!notebook_id)
             throw new ApiError(400, "Please provide the notebook_id");
 
