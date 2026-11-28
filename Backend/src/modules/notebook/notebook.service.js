@@ -167,11 +167,70 @@ const updateSettlements = async (notebook) => {
     return settlements;
 }
 
+const converIdsToUsernames = async (notebook) => {
+    const notebookData = notebook.toObject();
+
+    const userIds = new Set();
+
+    notebookData.participants?.forEach(id => userIds.add(id.toString()));
+
+    notebookData.transactions?.forEach(transaction => {
+        userIds.add(transaction.addedBy.toString());
+        userIds.add(transaction.paidBy.toString());
+
+        transaction.participants.forEach(id => {
+            userIds.add(id.toString());
+        });
+    });
+
+    Object.entries(notebookData.settlements ?? {}).forEach(([debtor, payments]) => {
+        userIds.add(debtor);
+
+        payments.forEach(payment => {
+            userIds.add(payment.to.toString());
+        });
+    });
+
+    const users = await User.find({
+        _id: { $in: [...userIds] }
+    })
+        .select("_id username")
+        .lean();
+
+    const usernameMap = Object.fromEntries(
+        users.map(user => [user._id.toString(), user.username])
+    );
+
+    const getUsername = id => usernameMap[id.toString()] ?? id.toString();
+
+    notebookData.participants = notebookData.participants?.map(getUsername);
+
+    notebookData.transactions = notebookData.transactions?.map(transaction => ({
+        ...transaction,
+        addedBy: getUsername(transaction.addedBy),
+        paidBy: getUsername(transaction.paidBy),
+        participants: transaction.participants.map(getUsername)
+    }));
+
+    notebookData.settlements = Object.fromEntries(
+        Object.entries(notebookData.settlements ?? {}).map(([debtor, payments]) => [
+            getUsername(debtor),
+            payments.map(payment => ({
+                ...payment,
+                to: getUsername(payment.to)
+            }))
+        ])
+    );
+
+    return notebookData;
+};
+
 export {
     create,
     add_participant,
     leave,
     my_notebooks,
     add_transaction,
-    remove_transaction
+    remove_transaction,
+    converIdsToUsernames
 };

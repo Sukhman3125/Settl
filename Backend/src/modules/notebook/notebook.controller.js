@@ -102,11 +102,25 @@ const remove_transaction = asyncHandler(async (req, res) => {
         );
 });
 
+const get = asyncHandler(async (req, res) => {
+    const notebook = await notebookService.converIdsToUsernames(req.notebook);
+    return res
+        .status(200)
+        .json(
+            new ApiResponse(
+                200,
+                notebook,
+                "Successfully fetched the notebook"
+            )
+        );
+});
+
 export {
     create,
     add_participant,
     leave,
     my_notebooks,
     add_transaction,
-    remove_transaction
+    remove_transaction,
+    get
 }

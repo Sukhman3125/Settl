@@ -67,4 +67,14 @@ router.post(
     notebookController.remove_transaction
 );
 
+router.get(
+    "/get",
+    rateLimiter(rates.DEFAULT_RATE),
+    verifyJWT,
+    validators.get,
+    validate,
+    verifyParticipation("_id participants transactions settlements"),
+    notebookController.get
+);
+
 export default router;

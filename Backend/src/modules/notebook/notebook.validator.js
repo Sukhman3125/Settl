@@ -81,3 +81,7 @@ export const remove_transaction = [
     mongo_id("notebook_id"),
     mongo_id("transaction_id")
 ];
+
+export const get = [
+    mongo_id("notebook_id")
+];
