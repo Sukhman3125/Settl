@@ -103,7 +103,7 @@ const remove_transaction = asyncHandler(async (req, res) => {
 });
 
 const get = asyncHandler(async (req, res) => {
-    const notebook = await notebookService.converIdsToUsernames(req.notebook);
+    const notebook = await notebookService.convertIdsToUsernames(req.notebook);
     return res
         .status(200)
         .json(

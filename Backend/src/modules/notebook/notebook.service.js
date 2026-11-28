@@ -20,9 +20,9 @@ const create = async (user_id, notebookName) => {
     return notebook;
 };
 
-const add_participant = async ({ notebook, newUsername}) => {
+const add_participant = async ({ notebook, newUsername }) => {
     const newUser = await User.findOne({ username: newUsername });
-    if(!newUser)
+    if (!newUser)
         throw new ApiError(404, `User with username: ${newUsername} not found`);
 
     if (notebook.participants.some(id => id.equals(newUser._id)))
@@ -167,8 +167,10 @@ const updateSettlements = async (notebook) => {
     return settlements;
 }
 
-const converIdsToUsernames = async (notebook) => {
+const convertIdsToUsernames = async (notebook) => {
     const notebookData = notebook.toObject();
+
+    const settlements = notebookData.settlements;
 
     const userIds = new Set();
 
@@ -183,13 +185,13 @@ const converIdsToUsernames = async (notebook) => {
         });
     });
 
-    Object.entries(notebookData.settlements ?? {}).forEach(([debtor, payments]) => {
-        userIds.add(debtor);
+    for (const [debtor, payments] of settlements.entries()) {
+        userIds.add(debtor.toString());
 
         payments.forEach(payment => {
             userIds.add(payment.to.toString());
         });
-    });
+    }
 
     const users = await User.find({
         _id: { $in: [...userIds] }
@@ -197,11 +199,11 @@ const converIdsToUsernames = async (notebook) => {
         .select("_id username")
         .lean();
 
-    const usernameMap = Object.fromEntries(
+    const usernameMap = new Map(
         users.map(user => [user._id.toString(), user.username])
     );
 
-    const getUsername = id => usernameMap[id.toString()] ?? id.toString();
+    const getUsername = id => usernameMap.get(id.toString()) ?? id.toString();
 
     notebookData.participants = notebookData.participants?.map(getUsername);
 
@@ -213,10 +215,10 @@ const converIdsToUsernames = async (notebook) => {
     }));
 
     notebookData.settlements = Object.fromEntries(
-        Object.entries(notebookData.settlements ?? {}).map(([debtor, payments]) => [
+        [...settlements.entries()].map(([debtor, payments]) => [
             getUsername(debtor),
             payments.map(payment => ({
-                ...payment,
+                ...payment.toObject(),
                 to: getUsername(payment.to)
             }))
         ])
@@ -232,5 +234,5 @@ export {
     my_notebooks,
     add_transaction,
     remove_transaction,
-    converIdsToUsernames
+    convertIdsToUsernames
 };
