@@ -1,8 +1,9 @@
+
 import { APP_NAME } from "../config/constants.js";
 
 export default function signUpOtpEmail(otp, username) {
     return {
-        subject: `Welcome to ${APP_NAME} — Verify your email`,
+        subject: `Your ${APP_NAME} verification code is ${otp}`,
         body: `
         <!DOCTYPE html>
         <html lang="en">
@@ -19,6 +20,18 @@ export default function signUpOtpEmail(otp, username) {
             font-family: Arial, Helvetica, sans-serif;
             color: #18181b;
         ">
+            <!-- Preheader -->
+            <div style="
+                display: none;
+                max-height: 0;
+                overflow: hidden;
+                opacity: 0;
+                color: transparent;
+            ">
+                Your ${APP_NAME} verification code is ${otp}.
+                Enter it to activate your account.
+            </div>
+
             <div style="
                 max-width: 600px;
                 margin: 40px auto;
@@ -78,9 +91,8 @@ export default function signUpOtpEmail(otp, username) {
                         line-height: 1.6;
                         color: #52525b;
                     ">
-                        You're just one step away from making expense
-                        sharing simpler. Use the verification code below
-                        to activate your account:
+                        Use the verification code below to activate
+                        your account:
                     </p>
 
                     <!-- OTP -->
