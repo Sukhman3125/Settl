@@ -108,7 +108,8 @@ const add_transaction = async ({ addedBy, notebook, paidBy, participants, amount
         description: description ?? "",
     });
 
-    return await updateSettlements(notebook);
+    await updateSettlements(notebook);
+    return await convertIdsToUsernames(notebook);
 };
 
 const remove_transaction = async ({ notebook, user_id, transaction_id }) => {
@@ -135,37 +136,14 @@ const remove_transaction = async ({ notebook, user_id, transaction_id }) => {
 
     notebook.transactions.pull({ _id: transaction_id });
 
-    return await updateSettlements(notebook);
+    await updateSettlements(notebook);
+    return await convertIdsToUsernames(notebook);
 };
 
 const updateSettlements = async (notebook) => {
     notebook.settlements = minimiseExpenses(notebook.transactions);
-
     await notebook.save();
-
-    const notebookUsers = await User.find({
-        _id: { $in: notebook.participants }
-    }).select("_id username");
-
-    const usernameMap = new Map(
-        notebookUsers.map(user => [
-            user._id.toString(),
-            user.username
-        ])
-    );
-
-    const settlements = Object.fromEntries(
-        [...notebook.settlements.entries()].map(([debtorId, creditors]) => [
-            usernameMap.get(debtorId),
-            creditors.map(({ to, amount }) => ({
-                to: usernameMap.get(to.toString()),
-                amount
-            }))
-        ])
-    );
-
-    return settlements;
-}
+};
 
 const convertIdsToUsernames = async (notebook) => {
     const notebookData = notebook.toObject();
