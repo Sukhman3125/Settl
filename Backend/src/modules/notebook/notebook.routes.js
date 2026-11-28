@@ -19,6 +19,16 @@ router.post(
 );
 
 router.post(
+    "/add-participant",
+    rateLimiter(rates.DEFAULT_RATE),
+    verifyJWT,
+    validators.add_participant,
+    validate,
+    verifyParticipation("_id participants"),
+    notebookController.add_participant
+);
+
+router.post(
     "/leave",
     rateLimiter(rates.STRICT_RATE),
     verifyJWT,

@@ -23,6 +23,11 @@ export const create = [
         .matches(/^[a-zA-Z0-9]+$/).withMessage("Notebook name can only contain letters and numbers")
 ];
 
+export const add_participant = [
+    mongo_id("notebook_id"),
+    user("newUsername")
+];
+
 export const leave = [
     mongo_id("notebook_id")
 ];

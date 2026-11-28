@@ -20,6 +20,19 @@ const create = async (user_id, notebookName) => {
     return notebook;
 };
 
+const add_participant = async ({ notebook, newUsername}) => {
+    const newUser = await User.findOne({ username: newUsername });
+    if(!newUser)
+        throw new ApiError(404, `User with username: ${newUsername} not found`);
+
+    if (notebook.participants.some(id => id.equals(newUser._id)))
+        throw new ApiError(409, "User is already a participant");
+
+    notebook.participants.push(newUser._id);
+    await notebook.save();
+    return;
+};
+
 const leave = async (user_id, notebook) => {
     if (notebook.participants.length === 1) {
         await Notebook.findByIdAndDelete(notebook._id);
@@ -119,7 +132,7 @@ const remove_transaction = async ({ notebook, user_id, transaction_id }) => {
             "You are not authorized to remove this transaction"
         );
     }
-    
+
     notebook.transactions.pull({ _id: transaction_id });
 
     return await updateSettlements(notebook);
@@ -156,6 +169,7 @@ const updateSettlements = async (notebook) => {
 
 export {
     create,
+    add_participant,
     leave,
     my_notebooks,
     add_transaction,
