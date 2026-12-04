@@ -21,6 +21,32 @@ const create = asyncHandler(async (req, res) => {
         );
 });
 
+const rename = asyncHandler(async (req, res) => {
+    const actorId = req.user._id;
+    const notebook = req.notebook;
+    const { notebookName } = req.body;
+
+    const updatedNotebook = await notebookService.rename(notebook, notebookName);
+
+    emitNotebookUpdated({
+        action: "notebook_renamed",
+        notebookId: notebook._id,
+        participantIds: notebook.participants,
+        notebook: updatedNotebook,
+        actorId,
+    });
+
+    return res
+        .status(200)
+        .json(
+            new ApiResponse(
+                200,
+                updatedNotebook,
+                "Notebook renamed successfully"
+            )
+        );
+});
+
 const add_participant = asyncHandler(async (req, res) => {
     const actorId = req.user._id;
     const notebook = req.notebook;
@@ -163,6 +189,7 @@ const get = asyncHandler(async (req, res) => {
 
 export {
     create,
+    rename,
     add_participant,
     leave,
     my_notebooks,

@@ -14,14 +14,22 @@ const user = (prop_name) =>
         .isLength({ min: 3, max: 20 }).withMessage(`${prop_name} must be between 3 and 20 characters`)
         .matches(/^[a-zA-Z0-9_-]+$/).withMessage(`${prop_name} can only contain letters, numbers, underscores and hyphens`);
 
-export const create = [
-    body("notebookName")
+const notebookName = (prop_name = "notebookName") =>
+    body(prop_name)
         .isString().withMessage("Notebook name must be a string").bail()
         .trim().notEmpty()
         .withMessage("Notebook name is required").bail()
         .isLength({ min: 3, max: 20 })
         .withMessage("Notebook name must be between 3 and 20 characters").bail()
-        .matches(/^[a-zA-Z0-9 ]+$/).withMessage("Notebook name can only contain letters, numbers, and spaces")
+        .matches(/^[a-zA-Z0-9 ]+$/).withMessage("Notebook name can only contain letters, numbers, and spaces");
+
+export const create = [
+    notebookName()
+];
+
+export const rename = [
+    mongo_id("notebook_id"),
+    notebookName()
 ];
 
 export const add_participant = [

@@ -20,6 +20,12 @@ const create = async (user_id, notebookName) => {
     return notebook;
 };
 
+const rename = async (notebook, notebookName) => {
+    notebook.name = notebookName;
+    await notebook.save();
+    return await convertIdsToUsernames(notebook);
+};
+
 const add_participant = async ({ notebook, newUsername }) => {
     const newUser = await User.findOne({ username: newUsername });
     if (!newUser)
@@ -214,6 +220,7 @@ const convertIdsToUsernames = async (notebook) => {
 
 export {
     create,
+    rename,
     add_participant,
     leave,
     my_notebooks,

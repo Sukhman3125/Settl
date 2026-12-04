@@ -3,6 +3,7 @@ import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
 import {
   ArrowLeft,
   LogOut,
+  Pencil,
   Plus,
   Receipt,
   Trash2,
@@ -54,6 +55,12 @@ export function NotebookDashboardPage() {
 
   const [removingTxId, setRemovingTxId] = useState<string | null>(null);
   const [leaving, setLeaving] = useState(false);
+
+  // Rename Notebook modal
+  const [isRenameOpen, setIsRenameOpen] = useState(false);
+  const [renameValue, setRenameValue] = useState("");
+  const [renaming, setRenaming] = useState(false);
+  const [renameError, setRenameError] = useState<string | null>(null);
 
   const loadNotebook = useCallback(async (silent = false) => {
     if (!id) return;
@@ -233,6 +240,30 @@ export function NotebookDashboardPage() {
     }
   };
 
+  const openRenameModal = () => {
+    setRenameError(null);
+    setRenameValue(notebook?.name ?? initialName);
+    setIsRenameOpen(true);
+  };
+
+  const handleRenameNotebook = async (e: FormEvent) => {
+    e.preventDefault();
+    if (!id) return;
+    setRenameError(null);
+    setRenaming(true);
+    try {
+      const updated = await notebookApi.rename(id, renameValue.trim());
+      setNotebook(updated);
+      setIsRenameOpen(false);
+    } catch (err) {
+      setRenameError(
+        err instanceof ApiClientError ? err.message : "Failed to rename notebook"
+      );
+    } finally {
+      setRenaming(false);
+    }
+  };
+
   return (
     <div className="min-h-screen bg-slate-50">
       <Navbar />
@@ -252,6 +283,17 @@ export function NotebookDashboardPage() {
                 <h1 className="text-2xl font-bold tracking-tight text-slate-900">
                   {notebook?.name ?? initialName}
                 </h1>
+                {notebook && (
+                  <button
+                    type="button"
+                    onClick={openRenameModal}
+                    title="Rename notebook"
+                    aria-label="Rename notebook"
+                    className="inline-flex h-7 w-7 items-center justify-center rounded-md text-slate-400 transition hover:bg-slate-200/70 hover:text-slate-700"
+                  >
+                    <Pencil className="h-3.5 w-3.5" />
+                  </button>
+                )}
                 {connected && (
                   <span
                     title="Connected for live updates"
@@ -589,6 +631,71 @@ export function NotebookDashboardPage() {
                   className="rounded-lg bg-emerald-600 px-4 py-2 text-sm font-semibold text-white hover:bg-emerald-700 disabled:opacity-60"
                 >
                   {addingTx ? "Saving..." : "Save Transaction"}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* Rename Notebook Modal */}
+      {isRenameOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 p-4 backdrop-blur-xs">
+          <div className="w-full max-w-md rounded-2xl bg-white p-6 shadow-xl">
+            <div className="mb-4 flex items-center justify-between">
+              <h2 className="text-lg font-semibold text-slate-900">
+                Rename Notebook
+              </h2>
+              <button
+                type="button"
+                onClick={() => setIsRenameOpen(false)}
+                className="rounded-lg p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-600"
+              >
+                <X className="h-5 w-5" />
+              </button>
+            </div>
+
+            {renameError && (
+              <div className="mb-4 rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-sm text-rose-700">
+                {renameError}
+              </div>
+            )}
+
+            <form onSubmit={handleRenameNotebook} className="space-y-4">
+              <div>
+                <label className="mb-1.5 block text-sm font-medium text-slate-700">
+                  Notebook Name
+                </label>
+                <input
+                  type="text"
+                  required
+                  minLength={3}
+                  maxLength={20}
+                  pattern="^[a-zA-Z0-9 ]+$"
+                  value={renameValue}
+                  onChange={(e) => setRenameValue(e.target.value)}
+                  placeholder="Trip to Goa"
+                  className="w-full rounded-lg border border-slate-300 px-3.5 py-2 text-sm text-slate-900 outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
+                />
+                <p className="mt-1 text-xs text-slate-500">
+                  3–20 characters: letters, numbers, and spaces.
+                </p>
+              </div>
+
+              <div className="flex justify-end gap-2 pt-2">
+                <button
+                  type="button"
+                  onClick={() => setIsRenameOpen(false)}
+                  className="rounded-lg border border-slate-200 px-4 py-2 text-sm font-medium text-slate-600 hover:bg-slate-50"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={renaming}
+                  className="rounded-lg bg-emerald-600 px-4 py-2 text-sm font-semibold text-white hover:bg-emerald-700 disabled:opacity-60"
+                >
+                  {renaming ? "Saving..." : "Save"}
                 </button>
               </div>
             </form>

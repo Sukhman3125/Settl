@@ -29,6 +29,12 @@ export const notebookApi = {
       body: JSON.stringify({ notebookName }),
     }),
 
+  rename: (notebook_id: string, notebookName: string) =>
+    apiRequest<NotebookDetail>("/notebook/rename", {
+      method: "PATCH",
+      body: JSON.stringify({ notebook_id, notebookName }),
+    }),
+
   addParticipant: (notebook_id: string, newUsername: string) =>
     apiRequest<null>("/notebook/add-participant", {
       method: "POST",
