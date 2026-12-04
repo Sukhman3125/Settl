@@ -126,7 +126,7 @@ export function NotebooksPage() {
       <main className="mx-auto max-w-6xl px-4 py-8 sm:px-6">
         <div className="mb-6 flex flex-wrap items-center justify-between gap-4">
           <div>
-            <h1 className="text-2xl font-bold tracking-tight text-slate-900">
+            <h1 className="text-xl font-bold tracking-tight sm:text-2xl text-slate-900">
               My Notebooks
             </h1>
             <p className="mt-1 text-sm text-slate-500">
@@ -251,7 +251,7 @@ export function NotebooksPage() {
 
       {isCreateOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 p-4 backdrop-blur-xs">
-          <div className="w-full max-w-md rounded-2xl bg-white p-6 shadow-xl">
+          <div className="w-full max-w-md rounded-2xl bg-white p-5 shadow-xl sm:p-6">
             <div className="mb-4 flex items-center justify-between">
               <h2 className="text-lg font-semibold text-slate-900">
                 Create Notebook
@@ -285,7 +285,7 @@ export function NotebooksPage() {
                   value={notebookName}
                   onChange={(e) => setNotebookName(e.target.value)}
                   placeholder="Trip to Goa"
-                  className="w-full rounded-lg border border-slate-300 px-3.5 py-2 text-sm text-slate-900 outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
+                  className="w-full rounded-lg border border-slate-300 px-3.5 py-2 text-base sm:text-sm text-slate-900 outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
                 />
                 <p className="mt-1 text-xs text-slate-500">
                   3–20 characters: letters, numbers, and spaces.

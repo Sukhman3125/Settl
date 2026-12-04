@@ -27,7 +27,7 @@ export function NotebookDashboardPage() {
   const navigate = useNavigate();
   const location = useLocation();
   const { user } = useAuth();
-  const { socket, connected } = useSocket();
+  const { socket } = useSocket();
 
   const initialName =
     (location.state as { notebookName?: string } | null)?.notebookName ??
@@ -249,18 +249,9 @@ export function NotebookDashboardPage() {
             </Link>
             <div>
               <div className="flex items-center gap-2.5">
-                <h1 className="text-2xl font-bold tracking-tight text-slate-900">
+                <h1 className="text-xl font-bold tracking-tight sm:text-2xl text-slate-900">
                   {notebook?.name ?? initialName}
                 </h1>
-                {connected && (
-                  <span
-                    title="Connected for live updates"
-                    className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2 py-0.5 text-[11px] font-medium text-emerald-700"
-                  >
-                    <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
-                    Live
-                  </span>
-                )}
               </div>
               {notebook && (
                 <div className="mt-1 flex flex-wrap items-center gap-1.5 text-xs text-slate-500">
@@ -374,7 +365,7 @@ export function NotebookDashboardPage() {
                               {tx.participants.map((p) => `@${p}`).join(", ")}
                             </span>
                           </p>
-                          <p className="text-[11px] text-slate-400">
+                          <p className="text-xs text-slate-400">
                             Added by @{tx.addedBy}
                             {!senderStillInNotebook && (
                               <span className="ml-1 rounded bg-amber-50 px-1.5 py-0.5 text-amber-700">
@@ -386,7 +377,7 @@ export function NotebookDashboardPage() {
                         </div>
 
                         <div className="flex shrink-0 items-center gap-3">
-                          <span className="text-base font-bold text-slate-900">
+                          <span className="text-base font-bold tabular-nums text-slate-900">
                             {tx.amount.toFixed(2)}
                           </span>
                           {canRemove && (
@@ -419,7 +410,7 @@ export function NotebookDashboardPage() {
       {/* Add Participant Modal */}
       {isAddUserOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 p-4 backdrop-blur-xs">
-          <div className="w-full max-w-md rounded-2xl bg-white p-6 shadow-xl">
+          <div className="w-full max-w-md rounded-2xl bg-white p-5 shadow-xl sm:p-6">
             <div className="mb-4 flex items-center justify-between">
               <h2 className="text-lg font-semibold text-slate-900">
                 Add Participant
@@ -453,7 +444,7 @@ export function NotebookDashboardPage() {
                   value={newUsername}
                   onChange={(e) => setNewUsername(e.target.value)}
                   placeholder="bob_99"
-                  className="w-full rounded-lg border border-slate-300 px-3.5 py-2 text-sm text-slate-900 outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
+                  className="w-full rounded-lg border border-slate-300 px-3.5 py-2 text-base sm:text-sm text-slate-900 outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
                 />
               </div>
 
@@ -481,7 +472,7 @@ export function NotebookDashboardPage() {
       {/* Add Transaction Modal */}
       {isAddTxOpen && notebook && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 p-4 backdrop-blur-xs">
-          <div className="w-full max-w-md rounded-2xl bg-white p-6 shadow-xl">
+          <div className="w-full max-w-md rounded-2xl bg-white p-5 shadow-xl sm:p-6">
             <div className="mb-4 flex items-center justify-between">
               <h2 className="text-lg font-semibold text-slate-900">
                 Add Transaction
@@ -514,7 +505,7 @@ export function NotebookDashboardPage() {
                   value={txAmount}
                   onChange={(e) => setTxAmount(e.target.value)}
                   placeholder="250.00"
-                  className="w-full rounded-lg border border-slate-300 px-3.5 py-2 text-sm text-slate-900 outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
+                  className="w-full rounded-lg border border-slate-300 px-3.5 py-2 text-base sm:text-sm text-slate-900 outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
                 />
               </div>
 
@@ -528,7 +519,7 @@ export function NotebookDashboardPage() {
                   value={txDescription}
                   onChange={(e) => setTxDescription(e.target.value)}
                   placeholder="Dinner, cab, groceries..."
-                  className="w-full rounded-lg border border-slate-300 px-3.5 py-2 text-sm text-slate-900 outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
+                  className="w-full rounded-lg border border-slate-300 px-3.5 py-2 text-base sm:text-sm text-slate-900 outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
                 />
               </div>
 
@@ -539,7 +530,7 @@ export function NotebookDashboardPage() {
                 <select
                   value={txPaidBy}
                   onChange={(e) => setTxPaidBy(e.target.value)}
-                  className="w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-sm text-slate-900 outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
+                  className="w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-base sm:text-sm text-slate-900 outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
                 >
                   {notebook.participants.map((p) => (
                     <option key={p} value={p}>

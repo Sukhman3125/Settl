@@ -138,18 +138,18 @@ export function SummaryIsland({
                   <span className="font-medium text-slate-800">
                     @{username}
                     {isYou && (
-                      <span className="ml-1.5 rounded bg-slate-100 px-1.5 py-0.5 text-[11px] font-normal text-slate-500">
+                      <span className="ml-1.5 rounded bg-slate-100 px-1.5 py-0.5 text-xs font-normal text-slate-500">
                         you
                       </span>
                     )}
                   </span>
 
                   {isPositive ? (
-                    <span className="font-semibold text-emerald-600">
+                    <span className="font-semibold tabular-nums text-emerald-600">
                       +{rounded.toFixed(2)}
                     </span>
                   ) : isNegative ? (
-                    <span className="font-semibold text-rose-600">
+                    <span className="font-semibold tabular-nums text-rose-600">
                       {rounded.toFixed(2)}
                     </span>
                   ) : (
@@ -192,7 +192,7 @@ export function SummaryIsland({
                     <ArrowRight className="h-3.5 w-3.5 text-slate-400" />
                     <span>@{item.to}</span>
                   </span>
-                  <span className="font-semibold">{item.amount.toFixed(2)}</span>
+                  <span className="font-semibold tabular-nums">{item.amount.toFixed(2)}</span>
                 </li>
               );
             })}
