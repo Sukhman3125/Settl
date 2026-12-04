@@ -1,4 +1,7 @@
-export const CORS_ORIGIN = process.env.CORS_ORIGIN;
+const rawCorsOrigin = process.env.CORS_ORIGIN?.trim();
+export const CORS_ORIGIN = !rawCorsOrigin || rawCorsOrigin === "*"
+    ? true
+    : rawCorsOrigin.split(",").map(origin => origin.trim()).filter(Boolean);
 export const PORT = process.env.PORT;
 export const MONGODB_URI = process.env.MONGODB_URI;
 
