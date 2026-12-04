@@ -64,7 +64,7 @@ export function AuthPage() {
     setSubmitting(true);
     try {
       await authApi.signup({
-        username: username.trim(),
+        username: username.trim().toLowerCase(),
         email: email.trim(),
         password: registerPassword,
       });

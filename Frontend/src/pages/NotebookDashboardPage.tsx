@@ -15,13 +15,19 @@ import { ApiClientError } from "../api/client";
 import { Navbar } from "../components/Navbar";
 import { SummaryIsland } from "../components/SummaryIsland";
 import { useAuth } from "../context/AuthContext";
-import type { NotebookDetail } from "../types/api";
+import { useSocket } from "../context/SocketContext";
+import type {
+  NotebookDetail,
+  NotebookRemovedEvent,
+  NotebookUpdatedEvent,
+} from "../types/api";
 
 export function NotebookDashboardPage() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
   const location = useLocation();
   const { user } = useAuth();
+  const { socket, connected } = useSocket();
 
   const initialName =
     (location.state as { notebookName?: string } | null)?.notebookName ??
@@ -49,9 +55,11 @@ export function NotebookDashboardPage() {
   const [removingTxId, setRemovingTxId] = useState<string | null>(null);
   const [leaving, setLeaving] = useState(false);
 
-  const loadNotebook = useCallback(async () => {
+  const loadNotebook = useCallback(async (silent = false) => {
     if (!id) return;
-    setLoading(true);
+    if (!silent) {
+      setLoading(true);
+    }
     setError(null);
     try {
       const data = await notebookApi.getNotebook(id);
@@ -63,13 +71,56 @@ export function NotebookDashboardPage() {
           : "Unable to load notebook details"
       );
     } finally {
-      setLoading(false);
+      if (!silent) {
+        setLoading(false);
+      }
     }
   }, [id]);
 
   useEffect(() => {
     void loadNotebook();
   }, [loadNotebook]);
+
+  useEffect(() => {
+    if (!socket || !id) return;
+
+    const joinRoom = () => {
+      socket.emit("notebook:join", id);
+    };
+
+    if (socket.connected) {
+      joinRoom();
+    }
+
+    const handleNotebookUpdated = (payload: NotebookUpdatedEvent) => {
+      if (payload.notebookId !== id) return;
+      setNotebook(payload.notebook);
+      setTxParticipants((prev) =>
+        prev.filter((p) => payload.notebook.participants.includes(p))
+      );
+      setTxPaidBy((prev) =>
+        payload.notebook.participants.includes(prev)
+          ? prev
+          : payload.notebook.participants[0] ?? ""
+      );
+    };
+
+    const handleNotebookRemoved = (payload: NotebookRemovedEvent) => {
+      if (payload.notebookId !== id) return;
+      navigate("/notebooks", { replace: true });
+    };
+
+    socket.on("connect", joinRoom);
+    socket.on("notebook:updated", handleNotebookUpdated);
+    socket.on("notebook:removed", handleNotebookRemoved);
+
+    return () => {
+      socket.off("connect", joinRoom);
+      socket.off("notebook:updated", handleNotebookUpdated);
+      socket.off("notebook:removed", handleNotebookRemoved);
+      socket.emit("notebook:leave", id);
+    };
+  }, [socket, id, navigate]);
 
   const openAddTxModal = () => {
     if (!notebook) return;
@@ -95,10 +146,10 @@ export function NotebookDashboardPage() {
     setAddUserError(null);
     setAddingUser(true);
     try {
-      await notebookApi.addParticipant(id, newUsername.trim());
+      await notebookApi.addParticipant(id, newUsername.trim().toLowerCase());
       setNewUsername("");
       setIsAddUserOpen(false);
-      await loadNotebook();
+      await loadNotebook(true);
     } catch (err) {
       setAddUserError(
         err instanceof ApiClientError ? err.message : "Failed to add participant"
@@ -191,9 +242,20 @@ export function NotebookDashboardPage() {
               <ArrowLeft className="h-4 w-4" />
             </Link>
             <div>
-              <h1 className="text-2xl font-bold tracking-tight text-slate-900">
-                {notebook?.name ?? initialName}
-              </h1>
+              <div className="flex items-center gap-2.5">
+                <h1 className="text-2xl font-bold tracking-tight text-slate-900">
+                  {notebook?.name ?? initialName}
+                </h1>
+                {connected && (
+                  <span
+                    title="Connected for live updates"
+                    className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2 py-0.5 text-[11px] font-medium text-emerald-700"
+                  >
+                    <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
+                    Live
+                  </span>
+                )}
+              </div>
               {notebook && (
                 <div className="mt-1 flex flex-wrap items-center gap-1.5 text-xs text-slate-500">
                   <Users className="h-3.5 w-3.5" />

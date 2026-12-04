@@ -4,10 +4,16 @@ import { BookOpen, Plus, Users, X, ChevronLeft, ChevronRight } from "lucide-reac
 import { notebookApi } from "../api/notebooks";
 import { ApiClientError } from "../api/client";
 import { Navbar } from "../components/Navbar";
-import type { NotebookSummary } from "../types/api";
+import { useSocket } from "../context/SocketContext";
+import type {
+  NotebookRemovedEvent,
+  NotebookSummary,
+  NotebookUpdatedEvent,
+} from "../types/api";
 
 export function NotebooksPage() {
   const navigate = useNavigate();
+  const { socket } = useSocket();
   const [notebooks, setNotebooks] = useState<NotebookSummary[]>([]);
   const [page, setPage] = useState(1);
   const [loading, setLoading] = useState(true);
@@ -37,6 +43,51 @@ export function NotebooksPage() {
   useEffect(() => {
     void loadNotebooks(page);
   }, [loadNotebooks, page]);
+
+  useEffect(() => {
+    if (!socket) return;
+
+    const handleNotebookUpdated = (payload: NotebookUpdatedEvent) => {
+      setNotebooks((prev) => {
+        const exists = prev.some((nb) => nb._id === payload.notebookId);
+        if (exists) {
+          return prev.map((nb) =>
+            nb._id === payload.notebookId
+              ? {
+                  ...nb,
+                  name: payload.notebook.name || nb.name,
+                  participants: payload.notebook.participants,
+                }
+              : nb
+          );
+        }
+
+        if (payload.action === "participant_added" && page === 1) {
+          const added: NotebookSummary = {
+            _id: payload.notebook._id,
+            name: payload.notebook.name,
+            participants: payload.notebook.participants,
+            createdAt: payload.notebook.createdAt ?? new Date().toISOString(),
+          };
+          return [added, ...prev].slice(0, 10);
+        }
+
+        return prev;
+      });
+    };
+
+    const handleNotebookRemoved = (payload: NotebookRemovedEvent) => {
+      setNotebooks((prev) => prev.filter((nb) => nb._id !== payload.notebookId));
+    };
+
+    socket.on("notebook:updated", handleNotebookUpdated);
+    socket.on("notebook:removed", handleNotebookRemoved);
+
+    return () => {
+      socket.off("notebook:updated", handleNotebookUpdated);
+      socket.off("notebook:removed", handleNotebookRemoved);
+    };
+  }, [socket, page]);
 
   const handleCreate = async (e: FormEvent) => {
     e.preventDefault();
@@ -220,14 +271,14 @@ export function NotebooksPage() {
                   required
                   minLength={3}
                   maxLength={20}
-                  pattern="^[a-zA-Z0-9]+$"
+                  pattern="^[a-zA-Z0-9 ]+$"
                   value={notebookName}
                   onChange={(e) => setNotebookName(e.target.value)}
-                  placeholder="TripToGoa"
+                  placeholder="Trip to Goa"
                   className="w-full rounded-lg border border-slate-300 px-3.5 py-2 text-sm text-slate-900 outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
                 />
                 <p className="mt-1 text-xs text-slate-500">
-                  3–20 characters, letters and numbers only.
+                  3–20 characters: letters, numbers, and spaces.
                 </p>
               </div>
 

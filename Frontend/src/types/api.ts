@@ -43,5 +43,24 @@ export interface NotebookDetail {
   participants: string[]; // current participant usernames
   transactions: Transaction[];
   settlements: SettlementsMap;
-  createdAt: string;
+  createdAt?: string;
+}
+
+export type NotebookSocketAction =
+  | "transaction_added"
+  | "transaction_removed"
+  | "participant_added"
+  | "participant_left";
+
+export interface NotebookUpdatedEvent {
+  action: NotebookSocketAction;
+  notebookId: string;
+  notebook: NotebookDetail;
+  actorId: string | null;
+}
+
+export interface NotebookRemovedEvent {
+  action: "participant_left" | "notebook_deleted";
+  notebookId: string;
+  actorId: string;
 }

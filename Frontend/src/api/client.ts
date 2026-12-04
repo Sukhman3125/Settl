@@ -14,9 +14,13 @@ export class ApiClientError extends Error {
 
 const API_BASE = import.meta.env.VITE_API_BASE_URL ?? "/api";
 
+export const SOCKET_URL = /^https?:\/\//i.test(API_BASE)
+  ? API_BASE.replace(/\/api\/?$/, "")
+  : undefined;
+
 let refreshPromise: Promise<boolean> | null = null;
 
-async function tryRefreshToken(): Promise<boolean> {
+export async function tryRefreshToken(): Promise<boolean> {
   if (!refreshPromise) {
     refreshPromise = fetch(`${API_BASE}/auth/refresh-token`, {
       method: "POST",
