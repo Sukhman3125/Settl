@@ -50,7 +50,8 @@ export type NotebookSocketAction =
   | "transaction_added"
   | "transaction_removed"
   | "participant_added"
-  | "participant_left";
+  | "participant_left"
+  | "notebook_renamed";
 
 export interface NotebookUpdatedEvent {
   action: NotebookSocketAction;

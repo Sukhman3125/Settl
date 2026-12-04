@@ -18,6 +18,16 @@ router.post(
     notebookController.create
 );
 
+router.patch(
+    "/rename",
+    verifyJWT,
+    rateLimiter(rates.DEFAULT_RATE),
+    validators.rename,
+    validate,
+    verifyParticipation("_id name participants transactions settlements"),
+    notebookController.rename
+);
+
 router.post(
     "/add-participant",
     verifyJWT,
