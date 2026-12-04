@@ -28,7 +28,7 @@ export function NotebookDashboardPage() {
   const navigate = useNavigate();
   const location = useLocation();
   const { user } = useAuth();
-  const { socket } = useSocket();
+  const { socket, connected } = useSocket();
 
   const initialName =
     (location.state as { notebookName?: string } | null)?.notebookName ??
