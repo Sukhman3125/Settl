@@ -1,4 +1,5 @@
-import { ArrowRight, Scale } from "lucide-react";
+import { useState, type ReactNode } from "react";
+import { ArrowRight, ChevronDown, Scale } from "lucide-react";
 import type { SettlementsMap } from "../types/api";
 
 interface SummaryIslandProps {
@@ -26,6 +27,35 @@ function computeNetTallies(
   return tallies;
 }
 
+function CollapsibleSection({
+  title,
+  open,
+  onToggle,
+  children,
+}: {
+  title: string;
+  open: boolean;
+  onToggle: () => void;
+  children: ReactNode;
+}) {
+  return (
+    <div>
+      <button
+        type="button"
+        onClick={onToggle}
+        aria-expanded={open}
+        className="flex w-full items-center justify-between py-1 text-xs font-semibold uppercase tracking-wider text-slate-400 transition hover:text-slate-600"
+      >
+        {title}
+        <ChevronDown
+          className={`h-4 w-4 transition-transform ${open ? "" : "-rotate-90"}`}
+        />
+      </button>
+      {open && <div className="mt-2">{children}</div>}
+    </div>
+  );
+}
+
 export function SummaryIsland({
   participants,
   settlements,
@@ -36,9 +66,22 @@ export function SummaryIsland({
     entries.map((entry) => ({ from, to: entry.to, amount: entry.amount }))
   );
 
+  const [open, setOpen] = useState(true);
+  const [talliesOpen, setTalliesOpen] = useState(true);
+  const [settlementsOpen, setSettlementsOpen] = useState(true);
+
+  const yourNet = currentUsername
+    ? Math.round((tallies.get(currentUsername) ?? 0) * 100) / 100
+    : 0;
+
   return (
-    <aside className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm lg:sticky lg:top-20">
-      <div className="mb-4 flex items-center gap-2.5 border-b border-slate-100 pb-3">
+    <aside className="sticky top-16 z-20 rounded-2xl border border-slate-200 bg-white/95 p-4 shadow-sm backdrop-blur">
+      <button
+        type="button"
+        onClick={() => setOpen((v) => !v)}
+        aria-expanded={open}
+        className="flex w-full items-center gap-2.5 text-left"
+      >
         <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-emerald-50 text-emerald-600">
           <Scale className="h-4 w-4" />
         </div>
@@ -48,12 +91,35 @@ export function SummaryIsland({
           </h2>
           <p className="text-xs text-slate-500">Net balances &amp; settlements</p>
         </div>
-      </div>
+        {currentUsername && (
+          <span
+            className={`ml-auto text-sm font-semibold ${
+              yourNet > 0
+                ? "text-emerald-600"
+                : yourNet < 0
+                  ? "text-rose-600"
+                  : "text-slate-400"
+            }`}
+          >
+            {yourNet === 0
+              ? "Settled"
+              : `You ${yourNet > 0 ? "+" : ""}${yourNet.toFixed(2)}`}
+          </span>
+        )}
+        <ChevronDown
+          className={`h-5 w-5 shrink-0 text-slate-400 transition-transform ${
+            currentUsername ? "" : "ml-auto"
+          } ${open ? "" : "-rotate-90"}`}
+        />
+      </button>
 
-      <div className="space-y-2">
-        <h3 className="text-xs font-semibold uppercase tracking-wider text-slate-400">
-          User Tallies
-        </h3>
+      {open && (
+      <div className="mt-4 grid max-h-[60vh] gap-5 overflow-y-auto border-t border-slate-100 pt-4 md:grid-cols-2">
+      <CollapsibleSection
+        title="User Tallies"
+        open={talliesOpen}
+        onToggle={() => setTalliesOpen((v) => !v)}
+      >
         {tallies.size === 0 ? (
           <p className="text-sm text-slate-500">No participants yet.</p>
         ) : (
@@ -96,12 +162,13 @@ export function SummaryIsland({
             })}
           </ul>
         )}
-      </div>
+      </CollapsibleSection>
 
-      <div className="mt-5 border-t border-slate-100 pt-4">
-        <h3 className="mb-2.5 text-xs font-semibold uppercase tracking-wider text-slate-400">
-          Suggested Settlements
-        </h3>
+      <CollapsibleSection
+        title="Suggested Settlements"
+        open={settlementsOpen}
+        onToggle={() => setSettlementsOpen((v) => !v)}
+      >
         {transferList.length === 0 ? (
           <p className="rounded-xl bg-slate-50 px-3 py-2.5 text-xs text-slate-500">
             Everyone is settled up!
@@ -131,7 +198,9 @@ export function SummaryIsland({
             })}
           </ul>
         )}
+      </CollapsibleSection>
       </div>
+      )}
     </aside>
   );
 }

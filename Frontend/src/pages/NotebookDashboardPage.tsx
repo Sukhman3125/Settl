@@ -313,14 +313,19 @@ export function NotebookDashboardPage() {
         )}
 
         {loading ? (
-          <div className="grid gap-6 lg:grid-cols-3">
-            <div className="h-64 animate-pulse rounded-2xl border border-slate-200 bg-white lg:col-span-2" />
+          <div className="space-y-6">
+            <div className="h-24 animate-pulse rounded-2xl border border-slate-200 bg-white" />
             <div className="h-64 animate-pulse rounded-2xl border border-slate-200 bg-white" />
           </div>
         ) : notebook ? (
-          <div className="grid items-start gap-6 lg:grid-cols-3">
-            {/* Transaction History */}
-            <section className="space-y-3 lg:col-span-2">
+          <div className="space-y-6">
+            <SummaryIsland
+              participants={notebook.participants}
+              settlements={notebook.settlements}
+              currentUsername={user?.username}
+            />
+
+            <section className="space-y-3">
               <div className="flex items-center justify-between">
                 <h2 className="text-sm font-semibold uppercase tracking-wider text-slate-500">
                   Transaction History ({notebook.transactions.length})
@@ -407,12 +412,6 @@ export function NotebookDashboardPage() {
               )}
             </section>
 
-            {/* Fixed Summary Island */}
-            <SummaryIsland
-              participants={notebook.participants}
-              settlements={notebook.settlements}
-              currentUsername={user?.username}
-            />
           </div>
         ) : null}
       </main>
