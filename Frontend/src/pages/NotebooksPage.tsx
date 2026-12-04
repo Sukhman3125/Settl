@@ -80,14 +80,24 @@ export function NotebooksPage() {
       setNotebooks((prev) => prev.filter((nb) => nb._id !== payload.notebookId));
     };
 
+    let hasConnectedBefore = socket.connected;
+    const handleConnect = () => {
+      if (hasConnectedBefore) {
+        void loadNotebooks(page);
+      }
+      hasConnectedBefore = true;
+    };
+
+    socket.on("connect", handleConnect);
     socket.on("notebook:updated", handleNotebookUpdated);
     socket.on("notebook:removed", handleNotebookRemoved);
 
     return () => {
+      socket.off("connect", handleConnect);
       socket.off("notebook:updated", handleNotebookUpdated);
       socket.off("notebook:removed", handleNotebookRemoved);
     };
-  }, [socket, page]);
+  }, [socket, page, loadNotebooks]);
 
   const handleCreate = async (e: FormEvent) => {
     e.preventDefault();

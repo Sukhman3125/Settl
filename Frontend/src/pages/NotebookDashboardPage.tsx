@@ -84,12 +84,18 @@ export function NotebookDashboardPage() {
   useEffect(() => {
     if (!socket || !id) return;
 
+    let hasConnectedBefore = socket.connected;
+
     const joinRoom = () => {
       socket.emit("notebook:join", id);
+      if (hasConnectedBefore) {
+        void loadNotebook(true);
+      }
+      hasConnectedBefore = true;
     };
 
     if (socket.connected) {
-      joinRoom();
+      socket.emit("notebook:join", id);
     }
 
     const handleNotebookUpdated = (payload: NotebookUpdatedEvent) => {
@@ -120,7 +126,7 @@ export function NotebookDashboardPage() {
       socket.off("notebook:removed", handleNotebookRemoved);
       socket.emit("notebook:leave", id);
     };
-  }, [socket, id, navigate]);
+  }, [socket, id, navigate, loadNotebook]);
 
   const openAddTxModal = () => {
     if (!notebook) return;
