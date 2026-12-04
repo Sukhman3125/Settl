@@ -25,17 +25,18 @@ export function Navbar() {
         </Link>
 
         {user && (
-          <div className="flex items-center gap-3">
-            <span className="rounded-full border border-slate-800 bg-slate-900 px-3 py-1 text-xs font-medium text-slate-300">
+          <div className="flex items-center gap-2 sm:gap-3">
+            <span className="max-w-[9rem] truncate rounded-full border border-slate-800 bg-slate-900 px-3 py-1 text-xs font-medium text-slate-300">
               @{user.username}
             </span>
             <button
               type="button"
               onClick={handleLogout}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-800 bg-slate-900 px-3 py-1.5 text-xs font-medium text-slate-300 transition hover:border-slate-700 hover:bg-slate-800 hover:text-white"
+              aria-label="Log out"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-800 bg-slate-900 h-9 px-2.5 text-xs font-medium text-slate-300 transition sm:px-3 hover:border-slate-700 hover:bg-slate-800 hover:text-white"
             >
               <LogOut className="h-3.5 w-3.5" />
-              Log out
+              <span className="hidden sm:inline">Log out</span>
             </button>
           </div>
         )}

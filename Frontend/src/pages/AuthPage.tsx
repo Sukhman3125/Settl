@@ -4,12 +4,13 @@ import { BookOpen, ArrowLeft, CheckCircle2, Circle } from "lucide-react";
 import { authApi } from "../api/auth";
 import { ApiClientError } from "../api/client";
 import { useAuth } from "../context/AuthContext";
+import { GoogleSignInButton } from "../components/GoogleSignInButton";
 
 type AuthMode = "login" | "register";
 
 export function AuthPage() {
   const navigate = useNavigate();
-  const { login, verifyOtp } = useAuth();
+  const { login, verifyOtp, googleLogin } = useAuth();
 
   const [mode, setMode] = useState<AuthMode>("login");
   const [step, setStep] = useState<"form" | "otp">("form");
@@ -90,14 +91,29 @@ export function AuthPage() {
     }
   };
 
+  const handleGoogleCredential = async (idToken: string) => {
+    setError(null);
+    setSubmitting(true);
+    try {
+      await googleLogin(idToken);
+      navigate("/notebooks", { replace: true });
+    } catch (err) {
+      setError(
+        err instanceof ApiClientError ? err.message : "Google sign-in failed"
+      );
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
   return (
     <div className="flex min-h-screen items-center justify-center bg-slate-50 px-4 py-12">
-      <div className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-8 shadow-sm">
+      <div className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-6 shadow-sm sm:p-8">
         <div className="mb-6 flex flex-col items-center text-center">
           <div className="mb-3 flex h-11 w-11 items-center justify-center rounded-xl bg-emerald-600 text-white">
             <BookOpen className="h-5 w-5" />
           </div>
-          <h1 className="text-2xl font-bold tracking-tight text-slate-900">Settl</h1>
+          <h1 className="text-xl font-bold tracking-tight sm:text-2xl text-slate-900">Settl</h1>
           <p className="mt-1 text-sm text-slate-500">
             Shared expense notebooks, simplified.
           </p>
@@ -146,7 +162,7 @@ export function AuthPage() {
                 value={emailOrUsername}
                 onChange={(e) => setEmailOrUsername(e.target.value)}
                 placeholder="alice or alice@example.com"
-                className="w-full rounded-lg border border-slate-300 px-3.5 py-2 text-sm text-slate-900 outline-none transition focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
+                className="w-full rounded-lg border border-slate-300 px-3.5 py-2 text-base sm:text-sm text-slate-900 outline-none transition focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
               />
             </div>
 
@@ -160,7 +176,7 @@ export function AuthPage() {
                 value={loginPassword}
                 onChange={(e) => setLoginPassword(e.target.value)}
                 placeholder="••••••••"
-                className="w-full rounded-lg border border-slate-300 px-3.5 py-2 text-sm text-slate-900 outline-none transition focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
+                className="w-full rounded-lg border border-slate-300 px-3.5 py-2 text-base sm:text-sm text-slate-900 outline-none transition focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
               />
             </div>
 
@@ -187,7 +203,7 @@ export function AuthPage() {
                 value={username}
                 onChange={(e) => setUsername(e.target.value)}
                 placeholder="alice_99"
-                className="w-full rounded-lg border border-slate-300 px-3.5 py-2 text-sm text-slate-900 outline-none transition focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
+                className="w-full rounded-lg border border-slate-300 px-3.5 py-2 text-base sm:text-sm text-slate-900 outline-none transition focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
               />
               <p className="mt-1 text-xs text-slate-500">
                 3–20 characters: letters, numbers, underscores, hyphens.
@@ -204,7 +220,7 @@ export function AuthPage() {
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 placeholder="alice@example.com"
-                className="w-full rounded-lg border border-slate-300 px-3.5 py-2 text-sm text-slate-900 outline-none transition focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
+                className="w-full rounded-lg border border-slate-300 px-3.5 py-2 text-base sm:text-sm text-slate-900 outline-none transition focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
               />
             </div>
 
@@ -218,7 +234,7 @@ export function AuthPage() {
                 value={registerPassword}
                 onChange={(e) => setRegisterPassword(e.target.value)}
                 placeholder="Create a strong password"
-                className="w-full rounded-lg border border-slate-300 px-3.5 py-2 text-sm text-slate-900 outline-none transition focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
+                className="w-full rounded-lg border border-slate-300 px-3.5 py-2 text-base sm:text-sm text-slate-900 outline-none transition focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
               />
               <div className="mt-2 grid grid-cols-2 gap-1.5">
                 {passwordChecks.map((check) => (
@@ -291,6 +307,14 @@ export function AuthPage() {
               {submitting ? "Verifying..." : "Verify & Create Account"}
             </button>
           </form>
+        )}
+
+        {step === "form" && (
+          <GoogleSignInButton
+            text={mode === "login" ? "signin_with" : "signup_with"}
+            onCredential={handleGoogleCredential}
+            onError={setError}
+          />
         )}
       </div>
     </div>
