@@ -294,15 +294,6 @@ export function NotebookDashboardPage() {
                     <Pencil className="h-3.5 w-3.5" />
                   </button>
                 )}
-                {connected && (
-                  <span
-                    title="Connected for live updates"
-                    className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2 py-0.5 text-[11px] font-medium text-emerald-700"
-                  >
-                    <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
-                    Live
-                  </span>
-                )}
               </div>
               {notebook && (
                 <div className="mt-1 flex flex-wrap items-center gap-1.5 text-xs text-slate-500">
@@ -603,11 +594,10 @@ export function NotebookDashboardPage() {
                         key={p}
                         type="button"
                         onClick={() => toggleTxParticipant(p)}
-                        className={`rounded-full border px-3 py-1 text-xs font-medium transition ${
-                          selected
+                        className={`rounded-full border px-3 py-1 text-xs font-medium transition ${selected
                             ? "border-emerald-600 bg-emerald-50 text-emerald-700"
                             : "border-slate-200 bg-white text-slate-600 hover:bg-slate-50"
-                        }`}
+                          }`}
                       >
                         @{p}
                       </button>
