@@ -12,7 +12,7 @@ export class ApiClientError extends Error {
   }
 }
 
-const API_BASE = import.meta.env.VITE_API_BASE_URL ?? "/api";
+const API_BASE = import.meta.env.VITE_BACKEND_URL ?? "/api";
 
 export const SOCKET_URL = /^https?:\/\//i.test(API_BASE)
   ? API_BASE.replace(/\/api\/?$/, "")
