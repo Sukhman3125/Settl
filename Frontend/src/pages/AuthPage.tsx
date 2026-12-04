@@ -4,12 +4,13 @@ import { BookOpen, ArrowLeft, CheckCircle2, Circle } from "lucide-react";
 import { authApi } from "../api/auth";
 import { ApiClientError } from "../api/client";
 import { useAuth } from "../context/AuthContext";
+import { GoogleSignInButton } from "../components/GoogleSignInButton";
 
 type AuthMode = "login" | "register";
 
 export function AuthPage() {
   const navigate = useNavigate();
-  const { login, verifyOtp } = useAuth();
+  const { login, verifyOtp, googleLogin } = useAuth();
 
   const [mode, setMode] = useState<AuthMode>("login");
   const [step, setStep] = useState<"form" | "otp">("form");
@@ -85,6 +86,21 @@ export function AuthPage() {
       navigate("/notebooks", { replace: true });
     } catch (err) {
       setError(err instanceof ApiClientError ? err.message : "Invalid OTP");
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const handleGoogleCredential = async (idToken: string) => {
+    setError(null);
+    setSubmitting(true);
+    try {
+      await googleLogin(idToken);
+      navigate("/notebooks", { replace: true });
+    } catch (err) {
+      setError(
+        err instanceof ApiClientError ? err.message : "Google sign-in failed"
+      );
     } finally {
       setSubmitting(false);
     }
@@ -291,6 +307,14 @@ export function AuthPage() {
               {submitting ? "Verifying..." : "Verify & Create Account"}
             </button>
           </form>
+        )}
+
+        {step === "form" && (
+          <GoogleSignInButton
+            text={mode === "login" ? "signin_with" : "signup_with"}
+            onCredential={handleGoogleCredential}
+            onError={setError}
+          />
         )}
       </div>
     </div>

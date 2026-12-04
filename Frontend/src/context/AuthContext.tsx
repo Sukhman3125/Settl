@@ -14,6 +14,7 @@ interface AuthContextValue {
   loading: boolean;
   login: (payload: LoginPayload) => Promise<void>;
   verifyOtp: (payload: VerifyOtpPayload) => Promise<void>;
+  googleLogin: (idToken: string) => Promise<void>;
   logout: () => Promise<void>;
   refreshUser: () => Promise<void>;
 }
@@ -49,6 +50,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setUser(verifiedUser);
   };
 
+  const googleLogin = async (idToken: string) => {
+    const googleUser = await authApi.googleLogin(idToken);
+    setUser(googleUser);
+  };
+
   const logout = async () => {
     try {
       await authApi.logout();
@@ -59,7 +65,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   return (
     <AuthContext.Provider
-      value={{ user, loading, login, verifyOtp, logout, refreshUser }}
+      value={{ user, loading, login, verifyOtp, googleLogin, logout, refreshUser }}
     >
       {children}
     </AuthContext.Provider>
