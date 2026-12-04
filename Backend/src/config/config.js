@@ -26,3 +26,5 @@ export const BUSINESS_EMAIL = {
     ADRESS: process.env.BUSINESS_EMAIL,
     PASSWORD: process.env.BUSINESS_EMAIL_PASSWORD
 };
+
+export const NODE_ENV = process.env.NODE_ENV;
