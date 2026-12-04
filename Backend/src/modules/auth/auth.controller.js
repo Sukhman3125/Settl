@@ -68,7 +68,11 @@ const login = asyncHandler(async (req, res) => {
 });
 
 const logout = asyncHandler(async (req, res) => {
-    await authService.logout(req.user._id);
+    const incomingRefreshToken =
+        req.cookies?.refreshToken ||
+        req.body?.refreshToken;
+
+    await authService.logout(req.user._id, incomingRefreshToken);
 
     return res
         .status(200)
@@ -85,8 +89,8 @@ const logout = asyncHandler(async (req, res) => {
 
 const refreshAccessToken = asyncHandler(async (req, res) => {
     const incomingRefreshToken =
-        req.cookies.refreshToken ||
-        req.body.refreshToken;
+        req.cookies?.refreshToken ||
+        req.body?.refreshToken;
 
     const { accessToken, refreshToken } =
         await authService.refreshAccessToken(

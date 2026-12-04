@@ -1,3 +1,4 @@
+import crypto from "node:crypto";
 import { User } from "../user/user.model.js";
 import { ApiError } from "../../utils/ApiError.js";
 import { OAuth2Client } from "google-auth-library";
@@ -11,6 +12,10 @@ import * as config from "../../config/config.js";
 import { MAX_OTP_ATTEMPTS } from "../../config/constants.js";
 
 const googleClient = new OAuth2Client(config.GOOGLE_CLIENT_ID);
+const MAX_REFRESH_SESSIONS = 10;
+
+const hashToken = (token) =>
+    crypto.createHash("sha256").update(token).digest("hex");
 
 const googleLogin = async (idToken) => {
     if (!idToken) {
@@ -35,26 +40,37 @@ const googleLogin = async (idToken) => {
         email_verified,
     } = payload;
 
-    if (!email_verified) {
+    if (!email_verified || !email) {
         throw new ApiError(401, "Google account email is not verified");
     }
+
+    const normalizedEmail = email.toLowerCase();
 
     let user = await User.findOne({
         $or: [
             { googleId: sub },
-            { email },
+            { email: normalizedEmail },
         ],
     });
 
     if (!user) {
-        const username = await generateUniqueUsername(name, email);
-
-        user = await User.create({
-            username,
-            email,
-            provider: "google",
-            googleId: sub,
-        });
+        for (let attempt = 0; attempt < 3; attempt++) {
+            const username = await generateUniqueUsername(name, normalizedEmail);
+            try {
+                user = await User.create({
+                    username,
+                    email: normalizedEmail,
+                    provider: "google",
+                    googleId: sub,
+                });
+                break;
+            } catch (err) {
+                if (err?.code === 11000 && err?.keyPattern?.username && attempt < 2) {
+                    continue;
+                }
+                throw err;
+            }
+        }
     } else if (!user.googleId) {
         user.googleId = sub;
 
@@ -67,7 +83,7 @@ const googleLogin = async (idToken) => {
         await generateAccessAndRefreshTokens(user);
 
     const loggedInUser = await User.findById(user._id)
-        .select("-password -refreshToken");
+        .select("-password -refreshToken -refreshTokens");
 
     return {
         user: loggedInUser,
@@ -76,11 +92,17 @@ const googleLogin = async (idToken) => {
     };
 };
 
-const generateAccessAndRefreshTokens = async (user) => {
+const generateAccessAndRefreshTokens = async (user, oldRefreshTokenHash = null) => {
     const accessToken = user.generateAccessToken();
     const refreshToken = user.generateRefreshToken();
 
-    user.refreshToken = refreshToken;
+    const newHash = hashToken(refreshToken);
+    const existing = Array.isArray(user.refreshTokens) ? user.refreshTokens : [];
+    const filtered = oldRefreshTokenHash
+        ? existing.filter((t) => t !== oldRefreshTokenHash)
+        : existing;
+
+    user.refreshTokens = [...filtered, newHash].slice(-MAX_REFRESH_SESSIONS);
 
     await user.save({
         validateBeforeSave: false,
@@ -93,17 +115,20 @@ const generateAccessAndRefreshTokens = async (user) => {
 };
 
 const signup = async ({ username, email, password }) => {
+    const normalizedUsername = username.toLowerCase();
+    const normalizedEmail = email.toLowerCase();
+
     const existingUser = await User.findOne({
         $or: [
-            { username },
-            { email },
+            { username: normalizedUsername },
+            { email: normalizedEmail },
         ],
     });
 
     if (existingUser) {
         throw new ApiError(
             409,
-            existingUser.email === email
+            existingUser.email === normalizedEmail
                 ? "Email already registered"
                 : "Username already taken"
         );
@@ -111,13 +136,13 @@ const signup = async ({ username, email, password }) => {
 
     // Replace any existing pending registration for this email
     // Allows multiple pending users to request the same username; first to verify claims it
-    await PendingUser.deleteOne({ email });
+    await PendingUser.deleteOne({ email: normalizedEmail });
 
     const otp = generateOtp();
 
     const pendingUser = await PendingUser.create({
-        username,
-        email,
+        username: normalizedUsername,
+        email: normalizedEmail,
         password,
         otp,
         attempts: 0,
@@ -128,10 +153,10 @@ const signup = async ({ username, email, password }) => {
         throw new ApiError(500, "Failed to sign up");
     }
 
-    const { body, subject } = signUpOtpEmail(otp, username);
+    const { body, subject } = signUpOtpEmail(otp, normalizedUsername);
 
     try {
-        await sendMail(email, subject, body);
+        await sendMail(normalizedEmail, subject, body);
     } catch (mailError) {
         await PendingUser.deleteOne({ _id: pendingUser._id });
         console.error("Failed to send signup OTP email:", mailError);
@@ -201,7 +226,7 @@ const verifyOtp = async ({ email, otp }) => {
 
     const accessToken = user.generateAccessToken();
     const refreshToken = user.generateRefreshToken();
-    user.refreshToken = refreshToken;
+    user.refreshTokens = [hashToken(refreshToken)];
 
     await user.save();
 
@@ -215,6 +240,7 @@ const verifyOtp = async ({ email, otp }) => {
     const createdUser = user.toObject();
     delete createdUser.password;
     delete createdUser.refreshToken;
+    delete createdUser.refreshTokens;
 
     return {
         user: createdUser,
@@ -245,7 +271,7 @@ const login = async ({ emailOrUsername, password }) => {
         await generateAccessAndRefreshTokens(user);
 
     const loggedInUser = await User.findById(user._id)
-        .select("-password -refreshToken");
+        .select("-password -refreshToken -refreshTokens");
 
     return {
         user: loggedInUser,
@@ -254,14 +280,14 @@ const login = async ({ emailOrUsername, password }) => {
     };
 };
 
-const logout = async (userId) => {
+const logout = async (userId, incomingRefreshToken = null) => {
+    const update = incomingRefreshToken
+        ? { $pull: { refreshTokens: hashToken(incomingRefreshToken) } }
+        : { $set: { refreshTokens: [] } };
+
     await User.findByIdAndUpdate(
         userId,
-        {
-            $unset: {
-                refreshToken: 1,
-            },
-        },
+        update,
         {
             new: true,
         }
@@ -269,13 +295,11 @@ const logout = async (userId) => {
 };
 
 const refreshAccessToken = async (incomingRefreshToken) => {
-
     if (!incomingRefreshToken) {
         throw new ApiError(401, "Unauthorized request");
     }
 
     try {
-
         const decodedToken = jwt.verify(
             incomingRefreshToken,
             config.JWT_TOKENS.REFRESH.SECRET
@@ -287,20 +311,31 @@ const refreshAccessToken = async (incomingRefreshToken) => {
             throw new ApiError(401, "Invalid refresh token");
         }
 
-        if (incomingRefreshToken !== user.refreshToken) {
+        const incomingHash = hashToken(incomingRefreshToken);
+
+        if (!Array.isArray(user.refreshTokens) || !user.refreshTokens.includes(incomingHash)) {
             throw new ApiError(401, "Refresh token expired or used");
         }
 
         const { accessToken, refreshToken } =
-            await generateAccessAndRefreshTokens(user);
+            await generateAccessAndRefreshTokens(user, incomingHash);
 
         return {
             accessToken,
             refreshToken,
         };
-
     } catch (error) {
-        throw new ApiError(401, "Invalid refresh token");
+        if (error instanceof ApiError) {
+            throw error;
+        }
+        if (
+            error?.name === "JsonWebTokenError" ||
+            error?.name === "TokenExpiredError" ||
+            error?.name === "NotBeforeError"
+        ) {
+            throw new ApiError(401, "Invalid refresh token");
+        }
+        throw error;
     }
 };
 

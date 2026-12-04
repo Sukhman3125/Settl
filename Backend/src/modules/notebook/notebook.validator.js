@@ -9,6 +9,7 @@ const user = (prop_name) =>
     body(prop_name)
         .isString().withMessage(`${prop_name} must be a string`).bail()
         .trim()
+        .toLowerCase()
         .notEmpty().withMessage(`${prop_name} is required`).bail()
         .isLength({ min: 3, max: 20 }).withMessage(`${prop_name} must be between 3 and 20 characters`)
         .matches(/^[a-zA-Z0-9_-]+$/).withMessage(`${prop_name} can only contain letters, numbers, underscores and hyphens`);
@@ -20,7 +21,7 @@ export const create = [
         .withMessage("Notebook name is required").bail()
         .isLength({ min: 3, max: 20 })
         .withMessage("Notebook name must be between 3 and 20 characters").bail()
-        .matches(/^[a-zA-Z0-9]+$/).withMessage("Notebook name can only contain letters and numbers")
+        .matches(/^[a-zA-Z0-9 ]+$/).withMessage("Notebook name can only contain letters, numbers, and spaces")
 ];
 
 export const add_participant = [
@@ -49,7 +50,7 @@ export const add_transaction = [
         .bail()
         .custom((participants, { req }) => {
             const normalized = participants.map(p =>
-                typeof p === "string" ? p.trim() : p
+                typeof p === "string" ? p.trim().toLowerCase() : p
             );
 
             req.body.participants = normalized;

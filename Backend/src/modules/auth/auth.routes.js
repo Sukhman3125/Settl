@@ -26,7 +26,7 @@ router.post(
 
 router.post(
     "/login",
-    rateLimiter(rates.LENIENT_RATE),
+    rateLimiter(rates.STRICT_RATE),
     validators.login,
     validate,
     authController.login
@@ -35,7 +35,7 @@ router.post(
 router.post(
     "/logout",
     verifyJWT,
-    rateLimiter(rates.LENIENT_RATE),
+    rateLimiter(rates.DEFAULT_RATE),
     authController.logout
 );
 
@@ -48,7 +48,7 @@ router.post(
 router.get(
     "/me",
     verifyJWT,
-    rateLimiter(rates.STRICT_RATE),
+    rateLimiter(rates.DEFAULT_RATE),
     authController.getCurrentUser
 );
 

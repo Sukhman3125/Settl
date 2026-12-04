@@ -11,8 +11,8 @@ const router = Router();
 
 router.post(
     "/create", 
-    rateLimiter(rates.STRICT_RATE),
     verifyJWT,
+    rateLimiter(rates.STRICT_RATE),
     validators.create,
     validate,
     notebookController.create
@@ -20,8 +20,8 @@ router.post(
 
 router.post(
     "/add-participant",
-    rateLimiter(rates.DEFAULT_RATE),
     verifyJWT,
+    rateLimiter(rates.DEFAULT_RATE),
     validators.add_participant,
     validate,
     verifyParticipation("_id participants"),
@@ -30,8 +30,8 @@ router.post(
 
 router.post(
     "/leave",
-    rateLimiter(rates.STRICT_RATE),
     verifyJWT,
+    rateLimiter(rates.STRICT_RATE),
     validators.leave,
     validate,
     verifyParticipation("_id participants"),
@@ -40,8 +40,8 @@ router.post(
 
 router.get(
     "/my-notebooks",
-    rateLimiter(rates.DEFAULT_RATE),
     verifyJWT,
+    rateLimiter(rates.DEFAULT_RATE),
     validators.my_notebooks,
     validate,
     notebookController.my_notebooks
@@ -49,8 +49,8 @@ router.get(
 
 router.post(
     "/add-transaction",
-    rateLimiter(rates.LENIENT_RATE),
     verifyJWT,
+    rateLimiter(rates.LENIENT_RATE),
     validators.add_transaction,
     validate,
     verifyParticipation("_id participants transactions"),
@@ -59,8 +59,8 @@ router.post(
 
 router.post(
     "/remove-transaction",
-    rateLimiter(rates.LENIENT_RATE),
     verifyJWT,
+    rateLimiter(rates.LENIENT_RATE),
     validators.remove_transaction,
     validate,
     verifyParticipation("_id participants transactions"),
@@ -69,8 +69,8 @@ router.post(
 
 router.get(
     "/:notebook_id",
-    rateLimiter(rates.DEFAULT_RATE),
     verifyJWT,
+    rateLimiter(rates.DEFAULT_RATE),
     validators.get,
     validate,
     verifyParticipation("_id participants transactions settlements"),

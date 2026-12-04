@@ -40,9 +40,9 @@ const userSchema = new Schema(
             default: "local",
         },
 
-        refreshToken: {
-            type: String,
-            default: null,
+        refreshTokens: {
+            type: [String],
+            default: [],
         }
     },
     {

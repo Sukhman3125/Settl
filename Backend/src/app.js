@@ -6,6 +6,7 @@ import authRoutes from "./modules/auth/auth.routes.js";
 import notebookRoutes from "./modules/notebook/notebook.routes.js";
 
 const app = express();
+app.set("trust proxy", 1);
 app.use(cors({
     origin: CORS_ORIGIN,
     credentials: true
