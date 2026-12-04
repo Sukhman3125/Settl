@@ -1,5 +1,20 @@
 @import url("https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap");
 @import "tailwindcss";
+@plugin "daisyui" {
+  themes: corporate --default, forest --prefersdark;
+}
+@plugin "daisyui/theme" {
+  name: "corporate";
+  default: true;
+  --color-primary: oklch(18% 0 0);
+  --color-primary-content: oklch(100% 0 0);
+  --color-secondary: oklch(35% 0 0);
+  --color-secondary-content: oklch(100% 0 0);
+  --color-accent: oklch(25% 0 0);
+  --color-accent-content: oklch(100% 0 0);
+}
+
+@custom-variant dark (&:where([data-theme="forest"], [data-theme="forest"] *));
 
 @theme {
   --font-sans: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;

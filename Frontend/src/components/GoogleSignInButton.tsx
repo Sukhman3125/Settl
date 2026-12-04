@@ -1,4 +1,5 @@
 import { useEffect, useRef } from "react";
+import { useTheme } from "../context/ThemeContext";
 
 interface GoogleCredentialResponse {
   credential: string;
@@ -54,6 +55,7 @@ interface Props {
 }
 
 export function GoogleSignInButton({ text, onCredential, onError }: Props) {
+  const { theme } = useTheme();
   const containerRef = useRef<HTMLDivElement>(null);
   const onCredentialRef = useRef(onCredential);
   const onErrorRef = useRef(onError);
@@ -76,7 +78,7 @@ export function GoogleSignInButton({ text, onCredential, onError }: Props) {
         container.innerHTML = "";
         gid.renderButton(container, {
           type: "standard",
-          theme: "outline",
+          theme: theme === "dark" ? "filled_black" : "outline",
           size: "large",
           shape: "rectangular",
           text,
@@ -90,18 +92,14 @@ export function GoogleSignInButton({ text, onCredential, onError }: Props) {
     return () => {
       cancelled = true;
     };
-  }, [text]);
+  }, [text, theme]);
 
   if (!GOOGLE_CLIENT_ID) return null;
 
   return (
     <div>
-      <div className="my-5 flex items-center gap-3">
-        <div className="h-px flex-1 bg-slate-200" />
-        <span className="text-xs font-medium uppercase tracking-wider text-slate-400">
-          or
-        </span>
-        <div className="h-px flex-1 bg-slate-200" />
+      <div className="divider my-5 text-xs font-medium uppercase tracking-wider text-base-content/50">
+        or
       </div>
       <div ref={containerRef} className="flex min-h-[44px] w-full justify-center" />
     </div>

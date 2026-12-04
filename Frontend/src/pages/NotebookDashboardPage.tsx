@@ -265,7 +265,7 @@ export function NotebookDashboardPage() {
   };
 
   return (
-    <div className="min-h-screen bg-slate-50">
+    <div className="min-h-screen bg-base-200">
       <Navbar />
 
       <main className="mx-auto max-w-6xl px-4 py-6 sm:px-6">
@@ -273,14 +273,14 @@ export function NotebookDashboardPage() {
           <div className="flex items-center gap-3">
             <Link
               to="/notebooks"
-              className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-600 transition hover:bg-slate-100 hover:text-slate-900"
+              className="btn btn-ghost btn-sm btn-square border border-base-300 bg-base-100"
               aria-label="Back to notebooks"
             >
               <ArrowLeft className="h-4 w-4" />
             </Link>
             <div>
               <div className="flex items-center gap-2.5">
-                <h1 className="text-xl font-bold tracking-tight sm:text-2xl text-slate-900">
+                <h1 className="text-xl font-bold tracking-tight text-base-content sm:text-2xl">
                   {notebook?.name ?? initialName}
                 </h1>
                 {notebook && (
@@ -289,14 +289,14 @@ export function NotebookDashboardPage() {
                     onClick={openRenameModal}
                     title="Rename notebook"
                     aria-label="Rename notebook"
-                    className="inline-flex h-7 w-7 items-center justify-center rounded-md text-slate-400 transition hover:bg-slate-200/70 hover:text-slate-700"
+                    className="btn btn-ghost btn-xs btn-square text-base-content/60 hover:text-base-content"
                   >
                     <Pencil className="h-3.5 w-3.5" />
                   </button>
                 )}
               </div>
               {notebook && (
-                <div className="mt-1 flex flex-wrap items-center gap-1.5 text-xs text-slate-500">
+                <div className="mt-1 flex flex-wrap items-center gap-1.5 text-xs text-base-content/60">
                   <Users className="h-3.5 w-3.5" />
                   <span>{notebook.participants.map((p) => `@${p}`).join(", ")}</span>
                 </div>
@@ -311,7 +311,7 @@ export function NotebookDashboardPage() {
                 setAddUserError(null);
                 setIsAddUserOpen(true);
               }}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3.5 py-2 text-sm font-medium text-slate-700 transition hover:bg-slate-50"
+              className="btn btn-outline btn-sm gap-1.5 bg-base-100"
             >
               <UserPlus className="h-4 w-4" />
               Add Participant
@@ -321,7 +321,7 @@ export function NotebookDashboardPage() {
               type="button"
               disabled={!notebook}
               onClick={openAddTxModal}
-              className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-600 px-3.5 py-2 text-sm font-semibold text-white transition hover:bg-emerald-700 disabled:opacity-50"
+              className="btn btn-primary btn-sm gap-1.5"
             >
               <Plus className="h-4 w-4" />
               Add Transaction
@@ -331,7 +331,7 @@ export function NotebookDashboardPage() {
               type="button"
               disabled={leaving}
               onClick={handleLeaveNotebook}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-rose-200 bg-white px-3 py-2 text-sm font-medium text-rose-600 transition hover:bg-rose-50 disabled:opacity-50"
+              className="btn btn-outline btn-error btn-sm gap-1.5 bg-base-100"
             >
               <LogOut className="h-4 w-4" />
               Leave
@@ -340,15 +340,15 @@ export function NotebookDashboardPage() {
         </div>
 
         {error && (
-          <div className="mb-6 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700">
-            {error}
+          <div className="alert alert-error alert-soft mb-6 text-sm">
+            <span>{error}</span>
           </div>
         )}
 
         {loading ? (
           <div className="space-y-6">
-            <div className="h-24 animate-pulse rounded-2xl border border-slate-200 bg-white" />
-            <div className="h-64 animate-pulse rounded-2xl border border-slate-200 bg-white" />
+            <div className="skeleton h-24 w-full rounded-box border border-base-300" />
+            <div className="skeleton h-64 w-full rounded-box border border-base-300" />
           </div>
         ) : notebook ? (
           <div className="space-y-6">
@@ -360,20 +360,20 @@ export function NotebookDashboardPage() {
 
             <section className="space-y-3">
               <div className="flex items-center justify-between">
-                <h2 className="text-sm font-semibold uppercase tracking-wider text-slate-500">
+                <h2 className="text-sm font-semibold uppercase tracking-wider text-base-content/60">
                   Transaction History ({notebook.transactions.length})
                 </h2>
               </div>
 
               {notebook.transactions.length === 0 ? (
-                <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-slate-300 bg-white px-6 py-14 text-center">
-                  <div className="mb-3 flex h-11 w-11 items-center justify-center rounded-full bg-slate-100 text-slate-500">
+                <div className="flex flex-col items-center justify-center rounded-box border border-dashed border-base-300 bg-base-100 px-6 py-14 text-center">
+                  <div className="mb-3 flex h-11 w-11 items-center justify-center rounded-full bg-base-200 text-base-content/60">
                     <Receipt className="h-5 w-5" />
                   </div>
-                  <p className="text-sm font-medium text-slate-900">
+                  <p className="text-sm font-medium text-base-content">
                     No transactions recorded yet
                   </p>
-                  <p className="mt-1 text-xs text-slate-500">
+                  <p className="mt-1 text-xs text-base-content/60">
                     Add your first shared expense to compute balances.
                   </p>
                 </div>
@@ -389,28 +389,28 @@ export function NotebookDashboardPage() {
                     return (
                       <li
                         key={tx._id}
-                        className="flex items-start justify-between gap-4 rounded-2xl border border-slate-200 bg-white p-4 shadow-xs"
+                        className="flex items-start justify-between gap-4 rounded-box border border-base-300 bg-base-100 p-4 shadow-xs"
                       >
                         <div className="min-w-0 space-y-1">
                           <div className="flex items-center gap-2">
-                            <span className="truncate font-semibold text-slate-900">
+                            <span className="truncate font-semibold text-base-content">
                               {tx.description || "Untitled expense"}
                             </span>
                           </div>
-                          <p className="text-xs text-slate-600">
+                          <p className="text-xs text-base-content/70">
                             Paid by{" "}
-                            <span className="font-medium text-slate-900">
+                            <span className="font-medium text-base-content">
                               @{tx.paidBy}
                             </span>{" "}
                             • Split among{" "}
-                            <span className="font-medium">
+                            <span className="font-medium text-base-content/90">
                               {tx.participants.map((p) => `@${p}`).join(", ")}
                             </span>
                           </p>
-                          <p className="text-xs text-slate-400">
+                          <p className="text-xs text-base-content/50">
                             Added by @{tx.addedBy}
                             {!senderStillInNotebook && (
-                              <span className="ml-1 rounded bg-amber-50 px-1.5 py-0.5 text-amber-700">
+                              <span className="badge badge-warning badge-soft badge-xs ml-1.5">
                                 left
                               </span>
                             )}{" "}
@@ -419,7 +419,7 @@ export function NotebookDashboardPage() {
                         </div>
 
                         <div className="flex shrink-0 items-center gap-3">
-                          <span className="text-base font-bold tabular-nums text-slate-900">
+                          <span className="text-base font-bold tabular-nums text-base-content">
                             {tx.amount.toFixed(2)}
                           </span>
                           {canRemove && (
@@ -432,7 +432,7 @@ export function NotebookDashboardPage() {
                                   ? "Remove transaction"
                                   : "Sender left — any participant can remove"
                               }
-                              className="rounded-lg p-1.5 text-slate-400 transition hover:bg-rose-50 hover:text-rose-600 disabled:opacity-40"
+                              className="btn btn-ghost btn-xs btn-square text-base-content/50 hover:text-error"
                             >
                               <Trash2 className="h-4 w-4" />
                             </button>
@@ -451,30 +451,30 @@ export function NotebookDashboardPage() {
 
       {/* Add Participant Modal */}
       {isAddUserOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 p-4 backdrop-blur-xs">
-          <div className="w-full max-w-md rounded-2xl bg-white p-5 shadow-xl sm:p-6">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-xs">
+          <div className="w-full max-w-md rounded-box border border-base-300 bg-base-100 p-5 shadow-xl sm:p-6">
             <div className="mb-4 flex items-center justify-between">
-              <h2 className="text-lg font-semibold text-slate-900">
+              <h2 className="text-lg font-semibold text-base-content">
                 Add Participant
               </h2>
               <button
                 type="button"
                 onClick={() => setIsAddUserOpen(false)}
-                className="rounded-lg p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-600"
+                className="btn btn-ghost btn-sm btn-square"
               >
                 <X className="h-5 w-5" />
               </button>
             </div>
 
             {addUserError && (
-              <div className="mb-4 rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-sm text-rose-700">
-                {addUserError}
+              <div className="alert alert-error alert-soft mb-4 text-sm">
+                <span>{addUserError}</span>
               </div>
             )}
 
             <form onSubmit={handleAddParticipant} className="space-y-4">
               <div>
-                <label className="mb-1.5 block text-sm font-medium text-slate-700">
+                <label className="mb-1.5 block text-sm font-medium text-base-content/80">
                   Username
                 </label>
                 <input
@@ -486,7 +486,7 @@ export function NotebookDashboardPage() {
                   value={newUsername}
                   onChange={(e) => setNewUsername(e.target.value)}
                   placeholder="bob_99"
-                  className="w-full rounded-lg border border-slate-300 px-3.5 py-2 text-base sm:text-sm text-slate-900 outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
+                  className="input input-bordered w-full bg-base-100 text-base text-base-content sm:text-sm"
                 />
               </div>
 
@@ -494,14 +494,14 @@ export function NotebookDashboardPage() {
                 <button
                   type="button"
                   onClick={() => setIsAddUserOpen(false)}
-                  className="rounded-lg border border-slate-200 px-4 py-2 text-sm font-medium text-slate-600 hover:bg-slate-50"
+                  className="btn btn-ghost btn-sm"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={addingUser}
-                  className="rounded-lg bg-emerald-600 px-4 py-2 text-sm font-semibold text-white hover:bg-emerald-700 disabled:opacity-60"
+                  className="btn btn-primary btn-sm"
                 >
                   {addingUser ? "Adding..." : "Add"}
                 </button>
@@ -513,30 +513,30 @@ export function NotebookDashboardPage() {
 
       {/* Add Transaction Modal */}
       {isAddTxOpen && notebook && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 p-4 backdrop-blur-xs">
-          <div className="w-full max-w-md rounded-2xl bg-white p-5 shadow-xl sm:p-6">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-xs">
+          <div className="w-full max-w-md rounded-box border border-base-300 bg-base-100 p-5 shadow-xl sm:p-6">
             <div className="mb-4 flex items-center justify-between">
-              <h2 className="text-lg font-semibold text-slate-900">
+              <h2 className="text-lg font-semibold text-base-content">
                 Add Transaction
               </h2>
               <button
                 type="button"
                 onClick={() => setIsAddTxOpen(false)}
-                className="rounded-lg p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-600"
+                className="btn btn-ghost btn-sm btn-square"
               >
                 <X className="h-5 w-5" />
               </button>
             </div>
 
             {addTxError && (
-              <div className="mb-4 rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-sm text-rose-700">
-                {addTxError}
+              <div className="alert alert-error alert-soft mb-4 text-sm">
+                <span>{addTxError}</span>
               </div>
             )}
 
             <form onSubmit={handleAddTransaction} className="space-y-4">
               <div>
-                <label className="mb-1.5 block text-sm font-medium text-slate-700">
+                <label className="mb-1.5 block text-sm font-medium text-base-content/80">
                   Amount
                 </label>
                 <input
@@ -547,12 +547,12 @@ export function NotebookDashboardPage() {
                   value={txAmount}
                   onChange={(e) => setTxAmount(e.target.value)}
                   placeholder="250.00"
-                  className="w-full rounded-lg border border-slate-300 px-3.5 py-2 text-base sm:text-sm text-slate-900 outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
+                  className="input input-bordered w-full bg-base-100 text-base text-base-content sm:text-sm"
                 />
               </div>
 
               <div>
-                <label className="mb-1.5 block text-sm font-medium text-slate-700">
+                <label className="mb-1.5 block text-sm font-medium text-base-content/80">
                   Description (optional)
                 </label>
                 <input
@@ -561,18 +561,18 @@ export function NotebookDashboardPage() {
                   value={txDescription}
                   onChange={(e) => setTxDescription(e.target.value)}
                   placeholder="Dinner, cab, groceries..."
-                  className="w-full rounded-lg border border-slate-300 px-3.5 py-2 text-base sm:text-sm text-slate-900 outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
+                  className="input input-bordered w-full bg-base-100 text-base text-base-content sm:text-sm"
                 />
               </div>
 
               <div>
-                <label className="mb-1.5 block text-sm font-medium text-slate-700">
+                <label className="mb-1.5 block text-sm font-medium text-base-content/80">
                   Paid By
                 </label>
                 <select
                   value={txPaidBy}
                   onChange={(e) => setTxPaidBy(e.target.value)}
-                  className="w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-base sm:text-sm text-slate-900 outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
+                  className="select select-bordered w-full bg-base-100 text-base text-base-content sm:text-sm"
                 >
                   {notebook.participants.map((p) => (
                     <option key={p} value={p}>
@@ -583,7 +583,7 @@ export function NotebookDashboardPage() {
               </div>
 
               <div>
-                <label className="mb-1.5 block text-sm font-medium text-slate-700">
+                <label className="mb-1.5 block text-sm font-medium text-base-content/80">
                   Split Between
                 </label>
                 <div className="flex flex-wrap gap-2">
@@ -594,9 +594,7 @@ export function NotebookDashboardPage() {
                         key={p}
                         type="button"
                         onClick={() => toggleTxParticipant(p)}
-                        className={`rounded-full border px-3 py-1 text-xs font-medium transition ${selected
-                            ? "border-emerald-600 bg-emerald-50 text-emerald-700"
-                            : "border-slate-200 bg-white text-slate-600 hover:bg-slate-50"
+                        className={`btn btn-xs rounded-full ${selected ? "btn-primary" : "btn-outline"
                           }`}
                       >
                         @{p}
@@ -610,14 +608,14 @@ export function NotebookDashboardPage() {
                 <button
                   type="button"
                   onClick={() => setIsAddTxOpen(false)}
-                  className="rounded-lg border border-slate-200 px-4 py-2 text-sm font-medium text-slate-600 hover:bg-slate-50"
+                  className="btn btn-ghost btn-sm"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={addingTx}
-                  className="rounded-lg bg-emerald-600 px-4 py-2 text-sm font-semibold text-white hover:bg-emerald-700 disabled:opacity-60"
+                  className="btn btn-primary btn-sm"
                 >
                   {addingTx ? "Saving..." : "Save Transaction"}
                 </button>
@@ -629,30 +627,30 @@ export function NotebookDashboardPage() {
 
       {/* Rename Notebook Modal */}
       {isRenameOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 p-4 backdrop-blur-xs">
-          <div className="w-full max-w-md rounded-2xl bg-white p-6 shadow-xl">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-xs">
+          <div className="w-full max-w-md rounded-box border border-base-300 bg-base-100 p-5 shadow-xl sm:p-6">
             <div className="mb-4 flex items-center justify-between">
-              <h2 className="text-lg font-semibold text-slate-900">
+              <h2 className="text-lg font-semibold text-base-content">
                 Rename Notebook
               </h2>
               <button
                 type="button"
                 onClick={() => setIsRenameOpen(false)}
-                className="rounded-lg p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-600"
+                className="btn btn-ghost btn-sm btn-square"
               >
                 <X className="h-5 w-5" />
               </button>
             </div>
 
             {renameError && (
-              <div className="mb-4 rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-sm text-rose-700">
-                {renameError}
+              <div className="alert alert-error alert-soft mb-4 text-sm">
+                <span>{renameError}</span>
               </div>
             )}
 
             <form onSubmit={handleRenameNotebook} className="space-y-4">
               <div>
-                <label className="mb-1.5 block text-sm font-medium text-slate-700">
+                <label className="mb-1.5 block text-sm font-medium text-base-content/80">
                   Notebook Name
                 </label>
                 <input
@@ -664,9 +662,9 @@ export function NotebookDashboardPage() {
                   value={renameValue}
                   onChange={(e) => setRenameValue(e.target.value)}
                   placeholder="Trip to Goa"
-                  className="w-full rounded-lg border border-slate-300 px-3.5 py-2 text-sm text-slate-900 outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
+                  className="input input-bordered w-full bg-base-100 text-base text-base-content sm:text-sm"
                 />
-                <p className="mt-1 text-xs text-slate-500">
+                <p className="mt-1 text-xs text-base-content/60">
                   3–20 characters: letters, numbers, and spaces.
                 </p>
               </div>
@@ -675,14 +673,14 @@ export function NotebookDashboardPage() {
                 <button
                   type="button"
                   onClick={() => setIsRenameOpen(false)}
-                  className="rounded-lg border border-slate-200 px-4 py-2 text-sm font-medium text-slate-600 hover:bg-slate-50"
+                  className="btn btn-ghost btn-sm"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={renaming}
-                  className="rounded-lg bg-emerald-600 px-4 py-2 text-sm font-semibold text-white hover:bg-emerald-700 disabled:opacity-60"
+                  className="btn btn-primary btn-sm"
                 >
                   {renaming ? "Saving..." : "Save"}
                 </button>

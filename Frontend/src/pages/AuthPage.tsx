@@ -1,9 +1,10 @@
 import { useState, type FormEvent } from "react";
 import { useNavigate } from "react-router-dom";
-import { BookOpen, ArrowLeft, CheckCircle2, Circle } from "lucide-react";
+import { BookOpen, ArrowLeft, CheckCircle2, Circle, Moon, Sun } from "lucide-react";
 import { authApi } from "../api/auth";
 import { ApiClientError } from "../api/client";
 import { useAuth } from "../context/AuthContext";
+import { useTheme } from "../context/ThemeContext";
 import { GoogleSignInButton } from "../components/GoogleSignInButton";
 
 type AuthMode = "login" | "register";
@@ -11,6 +12,7 @@ type AuthMode = "login" | "register";
 export function AuthPage() {
   const navigate = useNavigate();
   const { login, verifyOtp, googleLogin } = useAuth();
+  const { theme, toggleTheme } = useTheme();
 
   const [mode, setMode] = useState<AuthMode>("login");
   const [step, setStep] = useState<"form" | "otp">("form");
@@ -107,53 +109,57 @@ export function AuthPage() {
   };
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-slate-50 px-4 py-12">
-      <div className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-6 shadow-sm sm:p-8">
+    <div className="relative flex min-h-screen items-center justify-center bg-base-200 px-4 py-12">
+      <button
+        type="button"
+        onClick={toggleTheme}
+        aria-label={theme === "dark" ? "Switch to light mode" : "Switch to dark mode"}
+        title={theme === "dark" ? "Switch to corporate light theme" : "Switch to forest dark theme"}
+        className="btn btn-sm btn-square fixed top-4 right-4 border border-base-300 bg-base-100 text-base-content shadow-xs"
+      >
+        {theme === "dark" ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
+      </button>
+
+      <div className="w-full max-w-md rounded-box border border-base-300 bg-base-100 p-6 shadow-sm sm:p-8">
         <div className="mb-6 flex flex-col items-center text-center">
-          <div className="mb-3 flex h-11 w-11 items-center justify-center rounded-xl bg-emerald-600 text-white">
+          <div className="mb-3 flex h-11 w-11 items-center justify-center rounded-xl bg-primary text-primary-content">
             <BookOpen className="h-5 w-5" />
           </div>
-          <h1 className="text-xl font-bold tracking-tight sm:text-2xl text-slate-900">Settl</h1>
-          <p className="mt-1 text-sm text-slate-500">
+          <h1 className="text-xl font-bold tracking-tight text-base-content sm:text-2xl">
+            Settl
+          </h1>
+          <p className="mt-1 text-sm text-base-content/60">
             Shared expense notebooks, simplified.
           </p>
         </div>
 
-        <div className="mb-6 grid grid-cols-2 rounded-xl bg-slate-100 p-1">
+        <div className="tabs tabs-box mb-6 grid grid-cols-2 bg-base-200 p-1">
           <button
             type="button"
             onClick={() => switchMode("login")}
-            className={`rounded-lg py-2 text-sm font-medium transition ${
-              mode === "login"
-                ? "bg-white text-slate-900 shadow-xs"
-                : "text-slate-600 hover:text-slate-900"
-            }`}
+            className={`tab font-medium ${mode === "login" ? "tab-active" : ""}`}
           >
             Log In
           </button>
           <button
             type="button"
             onClick={() => switchMode("register")}
-            className={`rounded-lg py-2 text-sm font-medium transition ${
-              mode === "register"
-                ? "bg-white text-slate-900 shadow-xs"
-                : "text-slate-600 hover:text-slate-900"
-            }`}
+            className={`tab font-medium ${mode === "register" ? "tab-active" : ""}`}
           >
             Register
           </button>
         </div>
 
         {error && (
-          <div className="mb-4 rounded-lg border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-sm text-rose-700">
-            {error}
+          <div className="alert alert-error alert-soft mb-4 text-sm">
+            <span>{error}</span>
           </div>
         )}
 
         {mode === "login" ? (
           <form onSubmit={handleLogin} className="space-y-4">
             <div>
-              <label className="mb-1.5 block text-sm font-medium text-slate-700">
+              <label className="mb-1.5 block text-sm font-medium text-base-content/80">
                 Email or Username
               </label>
               <input
@@ -162,12 +168,12 @@ export function AuthPage() {
                 value={emailOrUsername}
                 onChange={(e) => setEmailOrUsername(e.target.value)}
                 placeholder="alice or alice@example.com"
-                className="w-full rounded-lg border border-slate-300 px-3.5 py-2 text-base sm:text-sm text-slate-900 outline-none transition focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
+                className="input input-bordered w-full bg-base-100 text-base text-base-content sm:text-sm"
               />
             </div>
 
             <div>
-              <label className="mb-1.5 block text-sm font-medium text-slate-700">
+              <label className="mb-1.5 block text-sm font-medium text-base-content/80">
                 Password
               </label>
               <input
@@ -176,14 +182,14 @@ export function AuthPage() {
                 value={loginPassword}
                 onChange={(e) => setLoginPassword(e.target.value)}
                 placeholder="••••••••"
-                className="w-full rounded-lg border border-slate-300 px-3.5 py-2 text-base sm:text-sm text-slate-900 outline-none transition focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
+                className="input input-bordered w-full bg-base-100 text-base text-base-content sm:text-sm"
               />
             </div>
 
             <button
               type="submit"
               disabled={submitting}
-              className="w-full rounded-lg bg-emerald-600 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-emerald-700 disabled:opacity-60"
+              className="btn btn-primary w-full"
             >
               {submitting ? "Logging in..." : "Log In"}
             </button>
@@ -191,7 +197,7 @@ export function AuthPage() {
         ) : step === "form" ? (
           <form onSubmit={handleSignup} className="space-y-4">
             <div>
-              <label className="mb-1.5 block text-sm font-medium text-slate-700">
+              <label className="mb-1.5 block text-sm font-medium text-base-content/80">
                 Username
               </label>
               <input
@@ -203,15 +209,15 @@ export function AuthPage() {
                 value={username}
                 onChange={(e) => setUsername(e.target.value)}
                 placeholder="alice_99"
-                className="w-full rounded-lg border border-slate-300 px-3.5 py-2 text-base sm:text-sm text-slate-900 outline-none transition focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
+                className="input input-bordered w-full bg-base-100 text-base text-base-content sm:text-sm"
               />
-              <p className="mt-1 text-xs text-slate-500">
+              <p className="mt-1 text-xs text-base-content/60">
                 3–20 characters: letters, numbers, underscores, hyphens.
               </p>
             </div>
 
             <div>
-              <label className="mb-1.5 block text-sm font-medium text-slate-700">
+              <label className="mb-1.5 block text-sm font-medium text-base-content/80">
                 Email
               </label>
               <input
@@ -220,12 +226,12 @@ export function AuthPage() {
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 placeholder="alice@example.com"
-                className="w-full rounded-lg border border-slate-300 px-3.5 py-2 text-base sm:text-sm text-slate-900 outline-none transition focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
+                className="input input-bordered w-full bg-base-100 text-base text-base-content sm:text-sm"
               />
             </div>
 
             <div>
-              <label className="mb-1.5 block text-sm font-medium text-slate-700">
+              <label className="mb-1.5 block text-sm font-medium text-base-content/80">
                 Password
               </label>
               <input
@@ -234,14 +240,14 @@ export function AuthPage() {
                 value={registerPassword}
                 onChange={(e) => setRegisterPassword(e.target.value)}
                 placeholder="Create a strong password"
-                className="w-full rounded-lg border border-slate-300 px-3.5 py-2 text-base sm:text-sm text-slate-900 outline-none transition focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
+                className="input input-bordered w-full bg-base-100 text-base text-base-content sm:text-sm"
               />
               <div className="mt-2 grid grid-cols-2 gap-1.5">
                 {passwordChecks.map((check) => (
                   <div
                     key={check.label}
                     className={`flex items-center gap-1.5 text-xs ${
-                      check.ok ? "text-emerald-600" : "text-slate-400"
+                      check.ok ? "text-success" : "text-base-content/40"
                     }`}
                   >
                     {check.ok ? (
@@ -258,7 +264,7 @@ export function AuthPage() {
             <button
               type="submit"
               disabled={submitting}
-              className="w-full rounded-lg bg-emerald-600 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-emerald-700 disabled:opacity-60"
+              className="btn btn-primary w-full"
             >
               {submitting ? "Sending OTP..." : "Continue"}
             </button>
@@ -271,19 +277,19 @@ export function AuthPage() {
                 setStep("form");
                 setError(null);
               }}
-              className="inline-flex items-center gap-1 text-xs font-medium text-slate-500 hover:text-slate-800"
+              className="inline-flex items-center gap-1 text-xs font-medium text-base-content/60 hover:text-base-content"
             >
               <ArrowLeft className="h-3.5 w-3.5" />
               Back to details
             </button>
 
-            <p className="text-sm text-slate-600">
+            <p className="text-sm text-base-content/70">
               Enter the 6-digit verification code sent to{" "}
-              <span className="font-medium text-slate-900">{email}</span>.
+              <span className="font-medium text-base-content">{email}</span>.
             </p>
 
             <div>
-              <label className="mb-1.5 block text-sm font-medium text-slate-700">
+              <label className="mb-1.5 block text-sm font-medium text-base-content/80">
                 Verification Code
               </label>
               <input
@@ -295,14 +301,14 @@ export function AuthPage() {
                 value={otp}
                 onChange={(e) => setOtp(e.target.value)}
                 placeholder="123456"
-                className="w-full rounded-lg border border-slate-300 px-3.5 py-2 text-center font-mono text-lg tracking-widest text-slate-900 outline-none transition focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
+                className="input input-bordered w-full bg-base-100 text-center font-mono text-lg tracking-widest text-base-content"
               />
             </div>
 
             <button
               type="submit"
               disabled={submitting}
-              className="w-full rounded-lg bg-emerald-600 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-emerald-700 disabled:opacity-60"
+              className="btn btn-primary w-full"
             >
               {submitting ? "Verifying..." : "Verify & Create Account"}
             </button>

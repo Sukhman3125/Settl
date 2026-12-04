@@ -6,7 +6,8 @@ export function ProtectedRoute() {
 
   if (loading) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-slate-950 text-sm text-slate-400">
+      <div className="flex min-h-screen items-center justify-center gap-2 bg-base-200 text-sm text-base-content/70">
+        <span className="loading loading-spinner loading-sm" />
         Loading session...
       </div>
     );
@@ -24,7 +25,8 @@ export function PublicOnlyRoute() {
 
   if (loading) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-slate-950 text-sm text-slate-400">
+      <div className="flex min-h-screen items-center justify-center gap-2 bg-base-200 text-sm text-base-content/70">
+        <span className="loading loading-spinner loading-sm" />
         Loading session...
       </div>
     );
