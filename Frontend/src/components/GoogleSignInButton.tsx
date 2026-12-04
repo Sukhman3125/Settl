@@ -101,7 +101,11 @@ export function GoogleSignInButton({ text, onCredential, onError }: Props) {
       <div className="divider my-5 text-xs font-medium uppercase tracking-wider text-base-content/50">
         or
       </div>
-      <div ref={containerRef} className="flex min-h-[44px] w-full justify-center" />
+      <div
+        ref={containerRef}
+        style={{ colorScheme: "light" }}
+        className="flex min-h-[44px] w-full justify-center"
+      />
     </div>
   );
 }
