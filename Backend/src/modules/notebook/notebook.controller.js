@@ -1,6 +1,10 @@
 import { asyncHandler } from "../../utils/asyncHandler.js";
 import { ApiResponse } from "../../utils/ApiResponse.js";
 import * as notebookService from "./notebook.service.js";
+import {
+    emitNotebookUpdated,
+    emitNotebookUserLeft,
+} from "./notebook.socket.js";
 
 const create = asyncHandler(async (req, res) => {
     const user_id = req.user._id;
@@ -18,10 +22,19 @@ const create = asyncHandler(async (req, res) => {
 });
 
 const add_participant = asyncHandler(async (req, res) => {
+    const actorId = req.user._id;
     const notebook = req.notebook;
     const { newUsername } = req.body;
 
-    await notebookService.add_participant({ notebook, newUsername });
+    const updatedNotebook = await notebookService.add_participant({ notebook, newUsername });
+
+    emitNotebookUpdated({
+        action: "participant_added",
+        notebookId: notebook._id,
+        participantIds: notebook.participants,
+        notebook: updatedNotebook,
+        actorId,
+    });
 
     return res
         .status(200)
@@ -37,7 +50,24 @@ const add_participant = asyncHandler(async (req, res) => {
 const leave = asyncHandler(async (req, res) => {
     const user_id = req.user._id;
     const notebook = req.notebook;
-    await notebookService.leave(user_id, notebook);
+    const result = await notebookService.leave(user_id, notebook);
+
+    emitNotebookUserLeft({
+        notebookId: notebook._id,
+        userId: user_id,
+        deleted: result.deleted,
+    });
+
+    if (!result.deleted) {
+        emitNotebookUpdated({
+            action: "participant_left",
+            notebookId: notebook._id,
+            participantIds: result.participantIds,
+            notebook: result.notebook,
+            actorId: user_id,
+        });
+    }
+
     return res
         .status(200)
         .json(
@@ -73,6 +103,14 @@ const add_transaction = asyncHandler(async (req, res) => {
         { addedBy, notebook, paidBy, participants, amount, description }
     );
 
+    emitNotebookUpdated({
+        action: "transaction_added",
+        notebookId: notebook._id,
+        participantIds: notebook.participants,
+        notebook: settlements,
+        actorId: addedBy,
+    });
+
     return res
         .status(201)
         .json(
@@ -90,6 +128,14 @@ const remove_transaction = asyncHandler(async (req, res) => {
     const { transaction_id } = req.body;
 
     const settlements = await notebookService.remove_transaction({ notebook, user_id, transaction_id });
+
+    emitNotebookUpdated({
+        action: "transaction_removed",
+        notebookId: notebook._id,
+        participantIds: notebook.participants,
+        notebook: settlements,
+        actorId: user_id,
+    });
 
     return res
         .status(200)

@@ -24,7 +24,7 @@ router.post(
     rateLimiter(rates.DEFAULT_RATE),
     validators.add_participant,
     validate,
-    verifyParticipation("_id participants"),
+    verifyParticipation("_id name participants transactions settlements"),
     notebookController.add_participant
 );
 
@@ -53,7 +53,7 @@ router.post(
     rateLimiter(rates.LENIENT_RATE),
     validators.add_transaction,
     validate,
-    verifyParticipation("_id participants transactions"),
+    verifyParticipation("_id name participants transactions"),
     notebookController.add_transaction
 );
 
@@ -63,7 +63,7 @@ router.post(
     rateLimiter(rates.LENIENT_RATE),
     validators.remove_transaction,
     validate,
-    verifyParticipation("_id participants transactions"),
+    verifyParticipation("_id name participants transactions"),
     notebookController.remove_transaction
 );
 
@@ -73,7 +73,7 @@ router.get(
     rateLimiter(rates.DEFAULT_RATE),
     validators.get,
     validate,
-    verifyParticipation("_id participants transactions settlements"),
+    verifyParticipation("_id name participants transactions settlements"),
     notebookController.get
 );
 

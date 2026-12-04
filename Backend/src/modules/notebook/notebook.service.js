@@ -30,23 +30,30 @@ const add_participant = async ({ notebook, newUsername }) => {
 
     notebook.participants.push(newUser._id);
     await notebook.save();
-    return;
+    return await convertIdsToUsernames(notebook);
 };
 
 const leave = async (user_id, notebook) => {
     if (notebook.participants.length === 1) {
         await Notebook.findByIdAndDelete(notebook._id);
-        return;
+        return { deleted: true, participantIds: [], notebook: null };
     }
 
-    await Notebook.findByIdAndUpdate(
+    const updatedNotebook = await Notebook.findByIdAndUpdate(
         notebook._id,
         {
             $pull: {
                 participants: user_id
             }
-        }
+        },
+        { new: true }
     );
+
+    return {
+        deleted: false,
+        participantIds: updatedNotebook.participants,
+        notebook: await convertIdsToUsernames(updatedNotebook),
+    };
 };
 
 const my_notebooks = async (user_id, page) => {
