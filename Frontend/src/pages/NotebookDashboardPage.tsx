@@ -203,6 +203,11 @@ export function NotebookDashboardPage() {
 
   const handleRemoveTransaction = async (transactionId: string) => {
     if (!id) return;
+    const confirmed = window.confirm(
+      "Delete this transaction? Balances will be recalculated."
+    );
+    if (!confirmed) return;
+
     setRemovingTxId(transactionId);
     try {
       const updatedNotebook = await notebookApi.removeTransaction(
