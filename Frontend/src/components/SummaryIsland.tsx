@@ -7,6 +7,8 @@ interface SummaryIslandProps {
   transactions: Transaction[];
   settlements: SettlementsMap;
   currentUsername?: string;
+  selectedPerson?: string;
+  onSelectPerson?: (username: string) => void;
 }
 
 function computeNetTallies(
@@ -77,11 +79,67 @@ function CollapsibleSection({
   );
 }
 
+function UserSummaryRow({
+  username,
+  isSelected,
+  onSelect,
+  badges,
+  rightContent,
+}: {
+  username: string;
+  isSelected: boolean;
+  onSelect?: (username: string) => void;
+  badges?: ReactNode;
+  rightContent: ReactNode;
+}) {
+  const content = (
+    <>
+      <span className="font-medium text-base-content">
+        @{username}
+        {badges}
+      </span>
+      {rightContent}
+    </>
+  );
+
+  if (!onSelect) {
+    return (
+      <li className="flex items-center justify-between py-2.5 text-sm">
+        {content}
+      </li>
+    );
+  }
+
+  return (
+    <li>
+      <button
+        type="button"
+        onClick={() => onSelect(username)}
+        aria-pressed={isSelected}
+        title={
+          isSelected
+            ? `Clear @${username} filter`
+            : `Filter transactions by @${username}`
+        }
+        className={`flex w-full items-center justify-between rounded-lg px-2.5 py-2 text-left text-sm transition ${
+          isSelected
+            ? "bg-primary/12 ring-1 ring-primary/40"
+            : "hover:bg-base-200/70"
+        }`}
+      >
+        {content}
+      </button>
+    </li>
+  );
+}
+
 export function SummaryIsland({
   participants,
   transactions,
   settlements,
   currentUsername,
+  selectedPerson,
+  onSelectPerson,
 }: SummaryIslandProps) {
   const tallies = computeNetTallies(participants, settlements);
   const spentByPerson = computeTotalSpent(participants, transactions);
@@ -152,7 +210,7 @@ export function SummaryIsland({
                 No participants yet.
               </p>
             ) : (
-              <ul className="divide-y divide-base-300/70">
+              <ul className="space-y-0.5">
                 {[...tallies.entries()].map(([username, net]) => {
                   const rounded = Math.round(net * 100) / 100;
                   const isYou = username === currentUsername;
@@ -160,33 +218,34 @@ export function SummaryIsland({
                   const isNegative = rounded < 0;
 
                   return (
-                    <li
+                    <UserSummaryRow
                       key={username}
-                      className="flex items-center justify-between py-2.5 text-sm"
-                    >
-                      <span className="font-medium text-base-content">
-                        @{username}
-                        {isYou && (
+                      username={username}
+                      isSelected={selectedPerson === username}
+                      onSelect={onSelectPerson}
+                      badges={
+                        isYou ? (
                           <span className="badge badge-ghost badge-xs ml-1.5">
                             you
                           </span>
-                        )}
-                      </span>
-
-                      {isPositive ? (
-                        <span className="font-semibold tabular-nums text-success">
-                          +{rounded.toFixed(2)}
-                        </span>
-                      ) : isNegative ? (
-                        <span className="font-semibold tabular-nums text-error">
-                          {rounded.toFixed(2)}
-                        </span>
-                      ) : (
-                        <span className="text-xs font-medium text-base-content/50">
-                          Settled
-                        </span>
-                      )}
-                    </li>
+                        ) : null
+                      }
+                      rightContent={
+                        isPositive ? (
+                          <span className="font-semibold tabular-nums text-success">
+                            +{rounded.toFixed(2)}
+                          </span>
+                        ) : isNegative ? (
+                          <span className="font-semibold tabular-nums text-error">
+                            {rounded.toFixed(2)}
+                          </span>
+                        ) : (
+                          <span className="text-xs font-medium text-base-content/50">
+                            Settled
+                          </span>
+                        )
+                      }
+                    />
                   );
                 })}
               </ul>
@@ -242,45 +301,48 @@ export function SummaryIsland({
                   No participants yet.
                 </p>
               ) : (
-                <ul className="divide-y divide-base-300/70">
+                <ul className="space-y-0.5">
                   {[...spentByPerson.entries()].map(([username, amount]) => {
                     const rounded = Math.round(amount * 100) / 100;
                     const isYou = username === currentUsername;
                     const stillInNotebook = participants.includes(username);
 
                     return (
-                      <li
+                      <UserSummaryRow
                         key={username}
-                        className="flex items-center justify-between py-2.5 text-sm"
-                      >
-                        <span className="font-medium text-base-content">
-                          @{username}
-                          {isYou && (
-                            <span className="badge badge-ghost badge-xs ml-1.5">
-                              you
-                            </span>
-                          )}
-                          {!stillInNotebook && (
-                            <span className="badge badge-warning badge-soft badge-xs ml-1.5">
-                              left
-                            </span>
-                          )}
-                        </span>
-
-                        <span
-                          className={`font-semibold tabular-nums ${
-                            rounded > 0
-                              ? "text-base-content"
-                              : "text-base-content/50"
-                          }`}
-                        >
-                          {rounded.toFixed(2)}
-                        </span>
-                      </li>
+                        username={username}
+                        isSelected={selectedPerson === username}
+                        onSelect={onSelectPerson}
+                        badges={
+                          <>
+                            {isYou && (
+                              <span className="badge badge-ghost badge-xs ml-1.5">
+                                you
+                              </span>
+                            )}
+                            {!stillInNotebook && (
+                              <span className="badge badge-warning badge-soft badge-xs ml-1.5">
+                                left
+                              </span>
+                            )}
+                          </>
+                        }
+                        rightContent={
+                          <span
+                            className={`font-semibold tabular-nums ${
+                              rounded > 0
+                                ? "text-base-content"
+                                : "text-base-content/50"
+                            }`}
+                          >
+                            {rounded.toFixed(2)}
+                          </span>
+                        }
+                      />
                     );
                   })}
                   {transactions.length > 0 && (
-                    <li className="flex items-center justify-between pt-2.5 text-xs font-semibold text-base-content/70">
+                    <li className="mt-1.5 flex items-center justify-between border-t border-base-300/70 px-2.5 pt-2.5 text-xs font-semibold text-base-content/70">
                       <span>Notebook Total</span>
                       <span className="tabular-nums">
                         {(Math.round(totalNotebookSpend * 100) / 100).toFixed(2)}

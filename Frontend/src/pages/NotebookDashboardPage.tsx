@@ -1,11 +1,15 @@
-import { useCallback, useEffect, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
 import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
 import {
+  ArrowDown,
   ArrowLeft,
+  ArrowUp,
   LogOut,
   Pencil,
   Plus,
   Receipt,
+  RotateCcw,
+  Search,
   Trash2,
   UserPlus,
   Users,
@@ -21,7 +25,22 @@ import type {
   NotebookDetail,
   NotebookRemovedEvent,
   NotebookUpdatedEvent,
+  Transaction,
 } from "../types/api";
+
+type PersonRoleFilter = "involved" | "paid" | "split";
+type TxSortBy = "createdAt" | "amount";
+type SortOrder = "asc" | "desc";
+
+function matchesPersonFilter(
+  tx: Transaction,
+  person: string,
+  role: PersonRoleFilter
+): boolean {
+  if (role === "paid") return tx.paidBy === person;
+  if (role === "split") return tx.participants.includes(person);
+  return tx.paidBy === person || tx.participants.includes(person);
+}
 
 export function NotebookDashboardPage() {
   const { id } = useParams<{ id: string }>();
@@ -61,6 +80,28 @@ export function NotebookDashboardPage() {
   const [renameValue, setRenameValue] = useState("");
   const [renaming, setRenaming] = useState(false);
   const [renameError, setRenameError] = useState<string | null>(null);
+
+  // Transaction filters & sorting
+  const [personFilter, setPersonFilter] = useState("");
+  const [personRoleFilter, setPersonRoleFilter] =
+    useState<PersonRoleFilter>("involved");
+  const [searchQuery, setSearchQuery] = useState("");
+  const [senderLeftOnly, setSenderLeftOnly] = useState(false);
+  const [sortBy, setSortBy] = useState<TxSortBy>("createdAt");
+  const [sortOrder, setSortOrder] = useState<SortOrder>("desc");
+
+  const resetTransactionControls = useCallback(() => {
+    setPersonFilter("");
+    setPersonRoleFilter("involved");
+    setSearchQuery("");
+    setSenderLeftOnly(false);
+    setSortBy("createdAt");
+    setSortOrder("desc");
+  }, []);
+
+  useEffect(() => {
+    resetTransactionControls();
+  }, [id, resetTransactionControls]);
 
   const loadNotebook = useCallback(async (silent = false) => {
     if (!id) return;
@@ -269,6 +310,107 @@ export function NotebookDashboardPage() {
     }
   };
 
+  const handleSelectPersonFromSummary = (username: string) => {
+    setPersonFilter((prev) => (prev === username ? "" : username));
+    setPersonRoleFilter("involved");
+  };
+
+  const filterablePeople = useMemo(() => {
+    if (!notebook) return [];
+    const seen = new Set(notebook.participants);
+    const former = new Set<string>();
+    for (const tx of notebook.transactions) {
+      if (!seen.has(tx.paidBy)) former.add(tx.paidBy);
+      for (const p of tx.participants) {
+        if (!seen.has(p)) former.add(p);
+      }
+    }
+    if (personFilter && !seen.has(personFilter)) {
+      former.add(personFilter);
+    }
+    return [
+      ...notebook.participants,
+      ...[...former].sort((a, b) => a.localeCompare(b)),
+    ];
+  }, [notebook, personFilter]);
+
+  const hasLeftSenderTx = useMemo(() => {
+    if (!notebook) return false;
+    return notebook.transactions.some(
+      (tx) => !notebook.participants.includes(tx.addedBy)
+    );
+  }, [notebook]);
+
+  const filteredTransactions = useMemo(() => {
+    if (!notebook) return [];
+    const query = searchQuery.trim().toLowerCase();
+    const participantsSet = new Set(notebook.participants);
+
+    const indexed = notebook.transactions
+      .map((tx, index) => ({ tx, index }))
+      .filter(({ tx }) => {
+        if (personFilter && !matchesPersonFilter(tx, personFilter, personRoleFilter)) {
+          return false;
+        }
+        if (senderLeftOnly && participantsSet.has(tx.addedBy)) {
+          return false;
+        }
+        if (query) {
+          const text = (tx.description || "Untitled expense").toLowerCase();
+          if (!text.includes(query)) return false;
+        }
+        return true;
+      });
+
+    indexed.sort((a, b) => {
+      if (sortBy === "amount") {
+        const diff = a.tx.amount - b.tx.amount;
+        if (diff !== 0) {
+          return sortOrder === "asc" ? diff : -diff;
+        }
+      }
+
+      const timeDiff =
+        new Date(a.tx.createdAt).getTime() - new Date(b.tx.createdAt).getTime();
+      if (timeDiff !== 0) {
+        return sortOrder === "asc" ? timeDiff : -timeDiff;
+      }
+
+      return sortOrder === "asc" ? a.index - b.index : b.index - a.index;
+    });
+
+    return indexed.map(({ tx }) => tx);
+  }, [
+    notebook,
+    personFilter,
+    personRoleFilter,
+    searchQuery,
+    senderLeftOnly,
+    sortBy,
+    sortOrder,
+  ]);
+
+  const isFiltered = Boolean(
+    personFilter || searchQuery.trim() || senderLeftOnly
+  );
+  const hasActiveControls =
+    isFiltered || sortBy !== "createdAt" || sortOrder !== "desc";
+
+  const filteredTotal = useMemo(
+    () => filteredTransactions.reduce((sum, tx) => sum + tx.amount, 0),
+    [filteredTransactions]
+  );
+
+  const personShareInFiltered = useMemo(() => {
+    if (!personFilter) return 0;
+    return filteredTransactions.reduce((sum, tx) => {
+      if (tx.participants.length === 0 || !tx.participants.includes(personFilter)) {
+        return sum;
+      }
+      return sum + tx.amount / tx.participants.length;
+    }, 0);
+  }, [filteredTransactions, personFilter]);
+
   return (
     <div className="min-h-screen bg-base-200">
       <Navbar />
@@ -362,14 +504,226 @@ export function NotebookDashboardPage() {
               transactions={notebook.transactions}
               settlements={notebook.settlements}
               currentUsername={user?.username}
+              selectedPerson={personFilter}
+              onSelectPerson={handleSelectPersonFromSummary}
             />
 
             <section className="space-y-3">
-              <div className="flex items-center justify-between">
+              <div className="flex flex-wrap items-center justify-between gap-2">
                 <h2 className="text-sm font-semibold uppercase tracking-wider text-base-content/60">
-                  Transaction History ({notebook.transactions.length})
+                  Transaction History (
+                  {isFiltered
+                    ? `${filteredTransactions.length} / ${notebook.transactions.length}`
+                    : notebook.transactions.length}
+                  )
                 </h2>
+                {hasActiveControls && (
+                  <button
+                    type="button"
+                    onClick={resetTransactionControls}
+                    className="btn btn-ghost btn-xs gap-1 text-base-content/70 hover:text-base-content"
+                  >
+                    <RotateCcw className="h-3.5 w-3.5" />
+                    Reset
+                  </button>
+                )}
               </div>
+
+              {notebook.transactions.length > 0 && (
+                <div className="space-y-2.5 rounded-box border border-base-300 bg-base-100 p-3 shadow-xs">
+                  <div className="flex flex-col gap-2 md:flex-row md:items-center">
+                    <label className="input input-sm w-full bg-base-100 md:flex-1">
+                      <Search className="h-3.5 w-3.5 shrink-0 text-base-content/50" />
+                      <input
+                        type="text"
+                        value={searchQuery}
+                        onChange={(e) => setSearchQuery(e.target.value)}
+                        placeholder="Search description..."
+                        aria-label="Search transaction description"
+                        className="w-full text-xs text-base-content placeholder:text-base-content/45"
+                      />
+                      {searchQuery && (
+                        <button
+                          type="button"
+                          onClick={() => setSearchQuery("")}
+                          aria-label="Clear search"
+                          className="text-base-content/50 hover:text-base-content"
+                        >
+                          <X className="h-3.5 w-3.5" />
+                        </button>
+                      )}
+                    </label>
+
+                    <div className="flex flex-wrap items-center gap-2 md:shrink-0">
+                      <select
+                        value={personFilter}
+                        onChange={(e) => {
+                          setPersonFilter(e.target.value);
+                          setPersonRoleFilter("involved");
+                        }}
+                        aria-label="Filter by person"
+                        className="select select-sm w-auto min-w-[9.5rem] max-w-[13rem] bg-base-100 text-xs text-base-content"
+                      >
+                        <option value="">All participants</option>
+                        {filterablePeople.map((p) => {
+                          const isCurrentUser = p === user?.username;
+                          const hasLeft = !notebook.participants.includes(p);
+                          const suffix = [
+                            isCurrentUser ? "you" : "",
+                            hasLeft ? "left" : "",
+                          ]
+                            .filter(Boolean)
+                            .join(", ");
+                          return (
+                            <option key={p} value={p}>
+                              @{p}
+                              {suffix ? ` (${suffix})` : ""}
+                            </option>
+                          );
+                        })}
+                      </select>
+
+                      <div className="join">
+                        <select
+                          value={sortBy}
+                          onChange={(e) => setSortBy(e.target.value as TxSortBy)}
+                          aria-label="Sort transactions by"
+                          className="select select-sm join-item w-auto bg-base-100 text-xs text-base-content"
+                        >
+                          <option value="createdAt">Time</option>
+                          <option value="amount">Cost</option>
+                        </select>
+
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setSortOrder((prev) =>
+                              prev === "desc" ? "asc" : "desc"
+                            )
+                          }
+                          aria-label={`Sort order: ${sortOrder === "asc" ? "ascending" : "descending"}`}
+                          title="Toggle ascending / descending"
+                          className="btn btn-sm join-item gap-1 border border-base-content/20 bg-base-100 text-xs font-medium text-base-content hover:bg-base-200"
+                        >
+                          {sortOrder === "asc" ? (
+                            <ArrowUp className="h-3.5 w-3.5" />
+                          ) : (
+                            <ArrowDown className="h-3.5 w-3.5" />
+                          )}
+                          {sortBy === "createdAt"
+                            ? sortOrder === "desc"
+                              ? "Newest"
+                              : "Oldest"
+                            : sortOrder === "desc"
+                              ? "Highest"
+                              : "Lowest"}
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+
+                  {(user?.username ||
+                    hasLeftSenderTx ||
+                    senderLeftOnly ||
+                    personFilter) && (
+                    <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
+                      {user?.username && (
+                        <button
+                          type="button"
+                          onClick={() =>
+                            handleSelectPersonFromSummary(user.username)
+                          }
+                          aria-pressed={personFilter === user.username}
+                          className={`btn btn-xs rounded-full ${
+                            personFilter === user.username
+                              ? "btn-primary"
+                              : "border-0 bg-base-200 text-base-content/75 hover:bg-base-300"
+                          }`}
+                        >
+                          Only me
+                        </button>
+                      )}
+
+                      {(hasLeftSenderTx || senderLeftOnly) && (
+                        <button
+                          type="button"
+                          onClick={() => setSenderLeftOnly((v) => !v)}
+                          aria-pressed={senderLeftOnly}
+                          className={`btn btn-xs rounded-full ${
+                            senderLeftOnly
+                              ? "btn-warning"
+                              : "border-0 bg-base-200 text-base-content/75 hover:bg-base-300"
+                          }`}
+                        >
+                          Sender left
+                        </button>
+                      )}
+
+                      {personFilter && (
+                        <>
+                          <span
+                            aria-hidden="true"
+                            className="mx-1 h-3.5 w-px bg-base-300"
+                          />
+                          <span className="mr-0.5 text-xs text-base-content/55">
+                            @{personFilter}:
+                          </span>
+                          {(
+                            [
+                              { value: "involved", label: "Involved" },
+                              { value: "paid", label: "Paid" },
+                              { value: "split", label: "Split in" },
+                            ] as const
+                          ).map((option) => (
+                            <button
+                              key={option.value}
+                              type="button"
+                              onClick={() => setPersonRoleFilter(option.value)}
+                              className={`btn btn-xs rounded-full ${
+                                personRoleFilter === option.value
+                                  ? "btn-primary"
+                                  : "border-0 bg-base-200 text-base-content/75 hover:bg-base-300"
+                              }`}
+                            >
+                              {option.label}
+                            </button>
+                          ))}
+                        </>
+                      )}
+                    </div>
+                  )}
+
+                  {isFiltered && (
+                    <div className="flex flex-wrap items-center justify-between gap-2 border-t border-base-300/60 pt-2 text-xs text-base-content/70">
+                      <span>
+                        Showing{" "}
+                        <strong className="text-base-content">
+                          {filteredTransactions.length}
+                        </strong>{" "}
+                        of {notebook.transactions.length}
+                      </span>
+                      <div className="flex flex-wrap items-center gap-3 tabular-nums">
+                        <span>
+                          Filtered total:{" "}
+                          <strong className="text-base-content">
+                            {(Math.round(filteredTotal * 100) / 100).toFixed(2)}
+                          </strong>
+                        </span>
+                        {personFilter && (
+                          <span>
+                            @{personFilter}&apos;s share:{" "}
+                            <strong className="text-base-content">
+                              {(
+                                Math.round(personShareInFiltered * 100) / 100
+                              ).toFixed(2)}
+                            </strong>
+                          </span>
+                        )}
+                      </div>
+                    </div>
+                  )}
+                </div>
+              )}
 
               {notebook.transactions.length === 0 ? (
                 <div className="flex flex-col items-center justify-center rounded-box border border-dashed border-base-300 bg-base-100 px-6 py-14 text-center">
@@ -383,9 +737,26 @@ export function NotebookDashboardPage() {
                     Add your first shared expense to compute balances.
                   </p>
                 </div>
+              ) : filteredTransactions.length === 0 ? (
+                <div className="flex flex-col items-center justify-center rounded-box border border-dashed border-base-300 bg-base-100 px-6 py-12 text-center">
+                  <p className="text-sm font-medium text-base-content">
+                    No matching transactions
+                  </p>
+                  <p className="mt-1 text-xs text-base-content/60">
+                    Try adjusting or resetting your active filters.
+                  </p>
+                  <button
+                    type="button"
+                    onClick={resetTransactionControls}
+                    className="btn btn-outline btn-sm mt-4 gap-1.5"
+                  >
+                    <RotateCcw className="h-3.5 w-3.5" />
+                    Reset filters
+                  </button>
+                </div>
               ) : (
                 <ul className="space-y-3">
-                  {[...notebook.transactions].reverse().map((tx) => {
+                  {filteredTransactions.map((tx) => {
                     const senderStillInNotebook = notebook.participants.includes(
                       tx.addedBy
                     );
