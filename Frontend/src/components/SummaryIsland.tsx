@@ -1,9 +1,10 @@
 import { useState, type ReactNode } from "react";
 import { ArrowRight, ChevronDown, Scale } from "lucide-react";
-import type { SettlementsMap } from "../types/api";
+import type { SettlementsMap, Transaction } from "../types/api";
 
 interface SummaryIslandProps {
   participants: string[];
+  transactions: Transaction[];
   settlements: SettlementsMap;
   currentUsername?: string;
 }
@@ -25,6 +26,26 @@ function computeNetTallies(
   }
 
   return tallies;
+}
+
+function computeTotalSpent(
+  participants: string[],
+  transactions: Transaction[]
+): Map<string, number> {
+  const spent = new Map<string, number>();
+  for (const p of participants) {
+    spent.set(p, 0);
+  }
+
+  for (const tx of transactions) {
+    if (tx.participants.length === 0) continue;
+    const share = tx.amount / tx.participants.length;
+    for (const participant of tx.participants) {
+      spent.set(participant, (spent.get(participant) ?? 0) + share);
+    }
+  }
+
+  return spent;
 }
 
 function CollapsibleSection({
@@ -58,10 +79,13 @@ function CollapsibleSection({
 
 export function SummaryIsland({
   participants,
+  transactions,
   settlements,
   currentUsername,
 }: SummaryIslandProps) {
   const tallies = computeNetTallies(participants, settlements);
+  const spentByPerson = computeTotalSpent(participants, transactions);
+  const totalNotebookSpend = transactions.reduce((sum, tx) => sum + tx.amount, 0);
   const transferList = Object.entries(settlements).flatMap(([from, entries]) =>
     entries.map((entry) => ({ from, to: entry.to, amount: entry.amount }))
   );
@@ -69,6 +93,7 @@ export function SummaryIsland({
   const [open, setOpen] = useState(true);
   const [talliesOpen, setTalliesOpen] = useState(true);
   const [settlementsOpen, setSettlementsOpen] = useState(true);
+  const [spentOpen, setSpentOpen] = useState(true);
 
   const yourNet = currentUsername
     ? Math.round((tallies.get(currentUsername) ?? 0) * 100) / 100
@@ -90,7 +115,7 @@ export function SummaryIsland({
             Notebook Summary
           </h2>
           <p className="text-xs text-base-content/60">
-            Net balances &amp; settlements
+            Balances, settlements &amp; total spent
           </p>
         </div>
         {currentUsername && (
@@ -116,7 +141,7 @@ export function SummaryIsland({
       </button>
 
       {open && (
-        <div className="mt-4 grid max-h-[60vh] gap-5 overflow-y-auto border-t border-base-300 pt-4 md:grid-cols-2">
+        <div className="mt-4 grid max-h-[60vh] gap-5 overflow-y-auto border-t border-base-300 pt-4 md:grid-cols-2 lg:grid-cols-3">
           <CollapsibleSection
             title="User Tallies"
             open={talliesOpen}
@@ -205,6 +230,67 @@ export function SummaryIsland({
               </ul>
             )}
           </CollapsibleSection>
+
+          <div className="md:col-span-2 lg:col-span-1">
+            <CollapsibleSection
+              title="Total Spent (After Settlements)"
+              open={spentOpen}
+              onToggle={() => setSpentOpen((v) => !v)}
+            >
+              {spentByPerson.size === 0 ? (
+                <p className="text-sm text-base-content/60">
+                  No participants yet.
+                </p>
+              ) : (
+                <ul className="divide-y divide-base-300/70">
+                  {[...spentByPerson.entries()].map(([username, amount]) => {
+                    const rounded = Math.round(amount * 100) / 100;
+                    const isYou = username === currentUsername;
+                    const stillInNotebook = participants.includes(username);
+
+                    return (
+                      <li
+                        key={username}
+                        className="flex items-center justify-between py-2.5 text-sm"
+                      >
+                        <span className="font-medium text-base-content">
+                          @{username}
+                          {isYou && (
+                            <span className="badge badge-ghost badge-xs ml-1.5">
+                              you
+                            </span>
+                          )}
+                          {!stillInNotebook && (
+                            <span className="badge badge-warning badge-soft badge-xs ml-1.5">
+                              left
+                            </span>
+                          )}
+                        </span>
+
+                        <span
+                          className={`font-semibold tabular-nums ${
+                            rounded > 0
+                              ? "text-base-content"
+                              : "text-base-content/50"
+                          }`}
+                        >
+                          {rounded.toFixed(2)}
+                        </span>
+                      </li>
+                    );
+                  })}
+                  {transactions.length > 0 && (
+                    <li className="flex items-center justify-between pt-2.5 text-xs font-semibold text-base-content/70">
+                      <span>Notebook Total</span>
+                      <span className="tabular-nums">
+                        {(Math.round(totalNotebookSpend * 100) / 100).toFixed(2)}
+                      </span>
+                    </li>
+                  )}
+                </ul>
+              )}
+            </CollapsibleSection>
+          </div>
         </div>
       )}
     </aside>

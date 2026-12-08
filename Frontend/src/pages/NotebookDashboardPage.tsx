@@ -359,6 +359,7 @@ export function NotebookDashboardPage() {
           <div className="space-y-6">
             <SummaryIsland
               participants={notebook.participants}
+              transactions={notebook.transactions}
               settlements={notebook.settlements}
               currentUsername={user?.username}
             />
