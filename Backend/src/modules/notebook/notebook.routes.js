@@ -19,7 +19,7 @@ router.post(
 );
 
 router.patch(
-    "/rename",
+    "/:notebook_id/rename",
     verifyJWT,
     rateLimiter(rates.DEFAULT_RATE),
     validators.rename,
@@ -29,7 +29,7 @@ router.patch(
 );
 
 router.post(
-    "/add-participant",
+    "/:notebook_id/add-participant",
     verifyJWT,
     rateLimiter(rates.DEFAULT_RATE),
     validators.add_participant,
@@ -39,7 +39,7 @@ router.post(
 );
 
 router.post(
-    "/leave",
+    "/:notebook_id/leave",
     verifyJWT,
     rateLimiter(rates.STRICT_RATE),
     validators.leave,
@@ -58,7 +58,7 @@ router.get(
 );
 
 router.post(
-    "/add-transaction",
+    "/:notebook_id/add-transaction",
     verifyJWT,
     rateLimiter(rates.LENIENT_RATE),
     validators.add_transaction,
@@ -68,7 +68,7 @@ router.post(
 );
 
 router.post(
-    "/remove-transaction",
+    "/:notebook_id/remove-transaction/:transaction_id",
     verifyJWT,
     rateLimiter(rates.LENIENT_RATE),
     validators.remove_transaction,

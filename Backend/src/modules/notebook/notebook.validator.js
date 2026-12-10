@@ -1,7 +1,7 @@
 import { body, param, query } from "express-validator";
 import * as constants from "../../config/constants.js"
 
-const mongo_id = (prop_name) => body(prop_name)
+const mongo_id = (prop_name, type = param) => type(prop_name)
     .isMongoId()
     .withMessage(`Invalid ${prop_name}`);
 
@@ -92,7 +92,5 @@ export const remove_transaction = [
 ];
 
 export const get = [
-    param("notebook_id")
-        .isMongoId()
-        .withMessage("Invalid notebook_id")
+    mongo_id("notebook_id")
 ];

@@ -151,7 +151,7 @@ const add_transaction = asyncHandler(async (req, res) => {
 const remove_transaction = asyncHandler(async (req, res) => {
     const notebook = req.notebook;
     const user_id = req.user._id;
-    const { transaction_id } = req.body;
+    const { transaction_id } = req.params;
 
     const settlements = await notebookService.remove_transaction({ notebook, user_id, transaction_id });
 
