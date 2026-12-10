@@ -19,6 +19,7 @@ export interface Transaction {
   participants: string[]; // usernames
   amount: number;
   description: string;
+  isSettlement?: boolean;
   createdAt: string;
 }
 

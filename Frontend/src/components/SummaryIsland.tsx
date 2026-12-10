@@ -2,6 +2,12 @@ import { useState, type ReactNode } from "react";
 import { ArrowRight, ChevronDown, Scale } from "lucide-react";
 import type { SettlementsMap, Transaction } from "../types/api";
 
+export interface SuggestedSettlement {
+  from: string;
+  to: string;
+  amount: number;
+}
+
 interface SummaryIslandProps {
   participants: string[];
   transactions: Transaction[];
@@ -9,6 +15,7 @@ interface SummaryIslandProps {
   currentUsername?: string;
   selectedPerson?: string;
   onSelectPerson?: (username: string) => void;
+  onSettle?: (settlement: SuggestedSettlement) => void;
 }
 
 function computeNetTallies(
@@ -40,7 +47,7 @@ function computeTotalSpent(
   }
 
   for (const tx of transactions) {
-    if (tx.participants.length === 0) continue;
+    if (tx.isSettlement || tx.participants.length === 0) continue;
     const share = tx.amount / tx.participants.length;
     for (const participant of tx.participants) {
       spent.set(participant, (spent.get(participant) ?? 0) + share);
@@ -140,10 +147,14 @@ export function SummaryIsland({
   currentUsername,
   selectedPerson,
   onSelectPerson,
+  onSettle,
 }: SummaryIslandProps) {
   const tallies = computeNetTallies(participants, settlements);
   const spentByPerson = computeTotalSpent(participants, transactions);
-  const totalNotebookSpend = transactions.reduce((sum, tx) => sum + tx.amount, 0);
+  const totalNotebookSpend = transactions.reduce(
+    (sum, tx) => (tx.isSettlement ? sum : sum + tx.amount),
+    0
+  );
   const transferList = Object.entries(settlements).flatMap(([from, entries]) =>
     entries.map((entry) => ({ from, to: entry.to, amount: entry.amount }))
   );
@@ -266,23 +277,43 @@ export function SummaryIsland({
                 {transferList.map((item, idx) => {
                   const involvesYou =
                     item.from === currentUsername || item.to === currentUsername;
+                  const canSettle =
+                    participants.includes(item.from) &&
+                    participants.includes(item.to);
                   return (
                     <li
                       key={`${item.from}-${item.to}-${idx}`}
-                      className={`flex items-center justify-between rounded-box px-3 py-2 text-xs ${
+                      className={`flex items-center justify-between gap-2 rounded-box px-3 py-2 text-xs ${
                         involvesYou
                           ? "border border-primary/40 bg-primary/10 text-base-content"
                           : "bg-base-200 text-base-content/80"
                       }`}
                     >
-                      <span className="flex items-center gap-1.5 font-medium">
-                        <span>@{item.from}</span>
-                        <ArrowRight className="h-3.5 w-3.5 text-base-content/50" />
-                        <span>@{item.to}</span>
+                      <span className="flex min-w-0 items-center gap-1.5 font-medium">
+                        <span className="truncate">@{item.from}</span>
+                        <ArrowRight className="h-3.5 w-3.5 shrink-0 text-base-content/50" />
+                        <span className="truncate">@{item.to}</span>
                       </span>
-                      <span className="font-semibold tabular-nums">
-                        {item.amount.toFixed(2)}
-                      </span>
+                      <div className="flex shrink-0 items-center gap-2">
+                        <span className="font-semibold tabular-nums">
+                          {item.amount.toFixed(2)}
+                        </span>
+                        {onSettle && (
+                          <button
+                            type="button"
+                            disabled={!canSettle}
+                            onClick={() => onSettle(item)}
+                            title={
+                              canSettle
+                                ? `Settle debt from @${item.from} to @${item.to}`
+                                : "Both users must still be in this notebook to settle"
+                            }
+                            className="btn btn-primary btn-xs"
+                          >
+                            Settle
+                          </button>
+                        )}
+                      </div>
                     </li>
                   );
                 })}

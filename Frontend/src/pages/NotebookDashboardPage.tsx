@@ -3,6 +3,8 @@ import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
 import {
   ArrowDown,
   ArrowLeft,
+  ArrowLeftRight,
+  ArrowRight,
   ArrowUp,
   LogOut,
   Pencil,
@@ -18,7 +20,10 @@ import {
 import { notebookApi } from "../api/notebooks";
 import { ApiClientError } from "../api/client";
 import { Navbar } from "../components/Navbar";
-import { SummaryIsland } from "../components/SummaryIsland";
+import {
+  SummaryIsland,
+  type SuggestedSettlement,
+} from "../components/SummaryIsland";
 import { useAuth } from "../context/AuthContext";
 import { useSocket } from "../context/SocketContext";
 import type {
@@ -80,6 +85,22 @@ export function NotebookDashboardPage() {
   const [renameValue, setRenameValue] = useState("");
   const [renaming, setRenaming] = useState(false);
   const [renameError, setRenameError] = useState<string | null>(null);
+
+  // Add Settlement modal
+  const [isAddSettlementOpen, setIsAddSettlementOpen] = useState(false);
+  const [settlementFrom, setSettlementFrom] = useState("");
+  const [settlementTo, setSettlementTo] = useState("");
+  const [settlementAmount, setSettlementAmount] = useState("");
+  const [addingSettlement, setAddingSettlement] = useState(false);
+  const [addSettlementError, setAddSettlementError] = useState<string | null>(
+    null
+  );
+
+  // Confirm Suggested Settlement modal
+  const [pendingSettlement, setPendingSettlement] =
+    useState<SuggestedSettlement | null>(null);
+  const [settlingDebt, setSettlingDebt] = useState(false);
+  const [settleDebtError, setSettleDebtError] = useState<string | null>(null);
 
   // Transaction filters & sorting
   const [personFilter, setPersonFilter] = useState("");
@@ -157,6 +178,24 @@ export function NotebookDashboardPage() {
           ? prev
           : payload.notebook.participants[0] ?? ""
       );
+      setSettlementFrom((prev) => {
+        const nextFrom = payload.notebook.participants.includes(prev)
+          ? prev
+          : payload.notebook.participants[0] ?? "";
+        setSettlementTo((prevTo) => {
+          if (
+            prevTo &&
+            prevTo !== nextFrom &&
+            payload.notebook.participants.includes(prevTo)
+          ) {
+            return prevTo;
+          }
+          return (
+            payload.notebook.participants.find((p) => p !== nextFrom) ?? ""
+          );
+        });
+        return nextFrom;
+      });
     };
 
     const handleNotebookRemoved = (payload: NotebookRemovedEvent) => {
@@ -184,6 +223,80 @@ export function NotebookDashboardPage() {
     setTxPaidBy(user?.username ?? notebook.participants[0] ?? "");
     setTxParticipants(notebook.participants);
     setIsAddTxOpen(true);
+  };
+
+  const openAddSettlementModal = () => {
+    if (!notebook || notebook.participants.length < 2) return;
+    const defaultFrom =
+      (user?.username && notebook.participants.includes(user.username)
+        ? user.username
+        : notebook.participants[0]) ?? "";
+    const defaultTo =
+      notebook.participants.find((p) => p !== defaultFrom) ?? "";
+    setAddSettlementError(null);
+    setSettlementFrom(defaultFrom);
+    setSettlementTo(defaultTo);
+    setSettlementAmount("");
+    setIsAddSettlementOpen(true);
+  };
+
+  const handleSettlementFromChange = (nextFrom: string) => {
+    setSettlementFrom(nextFrom);
+    if (nextFrom === settlementTo && notebook) {
+      setSettlementTo(
+        notebook.participants.find((p) => p !== nextFrom) ?? ""
+      );
+    }
+  };
+
+  const handleAddSettlement = async (e: FormEvent) => {
+    e.preventDefault();
+    if (!id) return;
+    if (!settlementFrom || !settlementTo || settlementFrom === settlementTo) {
+      setAddSettlementError("Choose two different participants.");
+      return;
+    }
+
+    setAddSettlementError(null);
+    setAddingSettlement(true);
+    try {
+      const updatedNotebook = await notebookApi.addSettlement(id, {
+        from: settlementFrom,
+        to: settlementTo,
+        amount: Number(settlementAmount),
+      });
+      setNotebook(updatedNotebook);
+      setIsAddSettlementOpen(false);
+    } catch (err) {
+      setAddSettlementError(
+        err instanceof ApiClientError
+          ? err.message
+          : "Failed to record settlement"
+      );
+    } finally {
+      setAddingSettlement(false);
+    }
+  };
+
+  const handleConfirmSuggestedSettlement = async () => {
+    if (!id || !pendingSettlement) return;
+    setSettleDebtError(null);
+    setSettlingDebt(true);
+    try {
+      const updatedNotebook = await notebookApi.addSettlement(id, {
+        from: pendingSettlement.from,
+        to: pendingSettlement.to,
+        amount: pendingSettlement.amount,
+      });
+      setNotebook(updatedNotebook);
+      setPendingSettlement(null);
+    } catch (err) {
+      setSettleDebtError(
+        err instanceof ApiClientError ? err.message : "Failed to settle debt"
+      );
+    } finally {
+      setSettlingDebt(false);
+    }
   };
 
   const toggleTxParticipant = (username: string) => {
@@ -355,7 +468,10 @@ export function NotebookDashboardPage() {
           return false;
         }
         if (query) {
-          const text = (tx.description || "Untitled expense").toLowerCase();
+          const text = (
+            tx.description ||
+            (tx.isSettlement ? "Settlement" : "Untitled expense")
+          ).toLowerCase();
           if (!text.includes(query)) return false;
         }
         return true;
@@ -396,14 +512,22 @@ export function NotebookDashboardPage() {
     isFiltered || sortBy !== "createdAt" || sortOrder !== "desc";
 
   const filteredTotal = useMemo(
-    () => filteredTransactions.reduce((sum, tx) => sum + tx.amount, 0),
+    () =>
+      filteredTransactions.reduce(
+        (sum, tx) => (tx.isSettlement ? sum : sum + tx.amount),
+        0
+      ),
     [filteredTransactions]
   );
 
   const personShareInFiltered = useMemo(() => {
     if (!personFilter) return 0;
     return filteredTransactions.reduce((sum, tx) => {
-      if (tx.participants.length === 0 || !tx.participants.includes(personFilter)) {
+      if (
+        tx.isSettlement ||
+        tx.participants.length === 0 ||
+        !tx.participants.includes(personFilter)
+      ) {
         return sum;
       }
       return sum + tx.amount / tx.participants.length;
@@ -475,6 +599,21 @@ export function NotebookDashboardPage() {
 
             <button
               type="button"
+              disabled={!notebook || notebook.participants.length < 2}
+              onClick={openAddSettlementModal}
+              title={
+                notebook && notebook.participants.length < 2
+                  ? "Need at least 2 participants to record a settlement"
+                  : "Record a settlement payment"
+              }
+              className="btn btn-outline btn-sm gap-1.5 bg-base-100"
+            >
+              <ArrowLeftRight className="h-4 w-4" />
+              Add Settlement
+            </button>
+
+            <button
+              type="button"
               disabled={leaving}
               onClick={handleLeaveNotebook}
               className="btn btn-outline btn-error btn-sm gap-1.5 bg-base-100"
@@ -505,6 +644,10 @@ export function NotebookDashboardPage() {
               currentUsername={user?.username}
               selectedPerson={personFilter}
               onSelectPerson={handleSelectPersonFromSummary}
+              onSettle={(settlement) => {
+                setSettleDebtError(null);
+                setPendingSettlement(settlement);
+              }}
             />
 
             <section className="space-y-3">
@@ -770,19 +913,39 @@ export function NotebookDashboardPage() {
                         <div className="min-w-0 space-y-1">
                           <div className="flex items-center gap-2">
                             <span className="truncate font-semibold text-base-content">
-                              {tx.description || "Untitled expense"}
+                              {tx.isSettlement
+                                ? "Settlement"
+                                : tx.description || "Untitled expense"}
                             </span>
+                            {tx.isSettlement && (
+                              <span className="badge badge-info badge-soft badge-xs shrink-0">
+                                Internal
+                              </span>
+                            )}
                           </div>
-                          <p className="text-xs text-base-content/70">
-                            Paid by{" "}
-                            <span className="font-medium text-base-content">
-                              @{tx.paidBy}
-                            </span>{" "}
-                            • Split among{" "}
-                            <span className="font-medium text-base-content/90">
-                              {tx.participants.map((p) => `@${p}`).join(", ")}
-                            </span>
-                          </p>
+                          {tx.isSettlement ? (
+                            <p className="text-xs text-base-content/70">
+                              Paid by{" "}
+                              <span className="font-medium text-base-content">
+                                @{tx.paidBy}
+                              </span>{" "}
+                              • Settled to{" "}
+                              <span className="font-medium text-base-content/90">
+                                {tx.participants.map((p) => `@${p}`).join(", ")}
+                              </span>
+                            </p>
+                          ) : (
+                            <p className="text-xs text-base-content/70">
+                              Paid by{" "}
+                              <span className="font-medium text-base-content">
+                                @{tx.paidBy}
+                              </span>{" "}
+                              • Split among{" "}
+                              <span className="font-medium text-base-content/90">
+                                {tx.participants.map((p) => `@${p}`).join(", ")}
+                              </span>
+                            </p>
+                          )}
                           <p className="text-xs text-base-content/50">
                             Added by @{tx.addedBy}
                             {!senderStillInNotebook && (
@@ -1062,6 +1225,164 @@ export function NotebookDashboardPage() {
                 </button>
               </div>
             </form>
+          </div>
+        </div>
+      )}
+
+      {/* Add Settlement Modal */}
+      {isAddSettlementOpen && notebook && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-xs">
+          <div className="w-full max-w-md rounded-box border border-base-300 bg-base-100 p-5 shadow-xl sm:p-6">
+            <div className="mb-4 flex items-center justify-between">
+              <h2 className="text-lg font-semibold text-base-content">
+                Add Settlement
+              </h2>
+              <button
+                type="button"
+                onClick={() => setIsAddSettlementOpen(false)}
+                className="btn btn-ghost btn-sm btn-square"
+              >
+                <X className="h-5 w-5" />
+              </button>
+            </div>
+
+            {addSettlementError && (
+              <div className="alert alert-error alert-soft mb-4 text-sm">
+                <span>{addSettlementError}</span>
+              </div>
+            )}
+
+            <form onSubmit={handleAddSettlement} className="space-y-4">
+              <div>
+                <label className="mb-1.5 block text-sm font-medium text-base-content/80">
+                  From (Paid by)
+                </label>
+                <select
+                  value={settlementFrom}
+                  onChange={(e) => handleSettlementFromChange(e.target.value)}
+                  className="select select-bordered w-full bg-base-100 text-base text-base-content sm:text-sm"
+                >
+                  {notebook.participants.map((p) => (
+                    <option key={p} value={p}>
+                      @{p}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div>
+                <label className="mb-1.5 block text-sm font-medium text-base-content/80">
+                  To (Received by)
+                </label>
+                <select
+                  value={settlementTo}
+                  onChange={(e) => setSettlementTo(e.target.value)}
+                  className="select select-bordered w-full bg-base-100 text-base text-base-content sm:text-sm"
+                >
+                  {notebook.participants
+                    .filter((p) => p !== settlementFrom)
+                    .map((p) => (
+                      <option key={p} value={p}>
+                        @{p}
+                      </option>
+                    ))}
+                </select>
+              </div>
+
+              <div>
+                <label className="mb-1.5 block text-sm font-medium text-base-content/80">
+                  Amount
+                </label>
+                <input
+                  type="number"
+                  step="0.01"
+                  min="0.01"
+                  required
+                  value={settlementAmount}
+                  onChange={(e) => setSettlementAmount(e.target.value)}
+                  placeholder="100.00"
+                  className="input input-bordered w-full bg-base-100 text-base text-base-content sm:text-sm"
+                />
+              </div>
+
+              <div className="flex justify-end gap-2 pt-2">
+                <button
+                  type="button"
+                  onClick={() => setIsAddSettlementOpen(false)}
+                  className="btn btn-ghost btn-sm"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={addingSettlement}
+                  className="btn btn-primary btn-sm"
+                >
+                  {addingSettlement ? "Saving..." : "Record Settlement"}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* Confirm Suggested Settlement Modal */}
+      {pendingSettlement && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-xs">
+          <div className="w-full max-w-md rounded-box border border-base-300 bg-base-100 p-5 shadow-xl sm:p-6">
+            <div className="mb-3 flex items-center justify-between">
+              <h2 className="text-lg font-semibold text-base-content">
+                Settle Debt
+              </h2>
+              <button
+                type="button"
+                disabled={settlingDebt}
+                onClick={() => setPendingSettlement(null)}
+                className="btn btn-ghost btn-sm btn-square"
+              >
+                <X className="h-5 w-5" />
+              </button>
+            </div>
+
+            {settleDebtError && (
+              <div className="alert alert-error alert-soft mb-4 text-sm">
+                <span>{settleDebtError}</span>
+              </div>
+            )}
+
+            <p className="text-sm text-base-content/80">
+              Are you sure you want to settle this debt?
+            </p>
+
+            <div className="mt-4 flex items-center justify-between rounded-box border border-base-300 bg-base-200 px-3.5 py-2.5 text-sm">
+              <span className="flex items-center gap-1.5 font-medium text-base-content">
+                <span>@{pendingSettlement.from}</span>
+                <ArrowRight className="h-4 w-4 text-base-content/50" />
+                <span>@{pendingSettlement.to}</span>
+              </span>
+              <span className="font-bold tabular-nums text-base-content">
+                {pendingSettlement.amount.toFixed(2)}
+              </span>
+            </div>
+
+            <div className="mt-5 flex justify-end gap-2">
+              <button
+                type="button"
+                disabled={settlingDebt}
+                onClick={() => setPendingSettlement(null)}
+                className="btn btn-ghost btn-sm"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                disabled={settlingDebt}
+                onClick={handleConfirmSuggestedSettlement}
+                className="btn btn-primary btn-sm"
+              >
+                {settlingDebt ? "Settling..." : "Yes, Settle"}
+              </button>
+            </div>
           </div>
         </div>
       )}

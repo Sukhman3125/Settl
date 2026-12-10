@@ -11,6 +11,12 @@ export interface AddTransactionPayload {
   description?: string;
 }
 
+export interface AddSettlementPayload {
+  from: string;
+  to: string;
+  amount: number;
+}
+
 export const notebookApi = {
   myNotebooks: (page = 1) =>
     apiRequest<NotebookSummary[]>(`/notebook/my-notebooks?page=${page}`, {
@@ -58,4 +64,10 @@ export const notebookApi = {
         method: "POST",
       }
     ),
+
+  addSettlement: (notebook_id: string, payload: AddSettlementPayload) =>
+    apiRequest<NotebookDetail>(`/notebook/${notebook_id}/add-settlement`, {
+      method: "POST",
+      body: JSON.stringify(payload),
+    }),
 };
