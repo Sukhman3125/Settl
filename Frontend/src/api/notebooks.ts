@@ -5,7 +5,6 @@ import type {
 } from "../types/api";
 
 export interface AddTransactionPayload {
-  notebook_id: string;
   paidBy: string;
   participants: string[];
   amount: number;
@@ -30,32 +29,33 @@ export const notebookApi = {
     }),
 
   rename: (notebook_id: string, notebookName: string) =>
-    apiRequest<NotebookDetail>("/notebook/rename", {
+    apiRequest<NotebookDetail>(`/notebook/${notebook_id}/rename`, {
       method: "PATCH",
-      body: JSON.stringify({ notebook_id, notebookName }),
+      body: JSON.stringify({ notebookName }),
     }),
 
   addParticipant: (notebook_id: string, newUsername: string) =>
-    apiRequest<null>("/notebook/add-participant", {
+    apiRequest<null>(`/notebook/${notebook_id}/add-participant`, {
       method: "POST",
-      body: JSON.stringify({ notebook_id, newUsername }),
+      body: JSON.stringify({ newUsername }),
     }),
 
   leave: (notebook_id: string) =>
-    apiRequest<null>("/notebook/leave", {
+    apiRequest<null>(`/notebook/${notebook_id}/leave`, {
       method: "POST",
-      body: JSON.stringify({ notebook_id }),
     }),
 
-  addTransaction: (payload: AddTransactionPayload) =>
-    apiRequest<NotebookDetail>("/notebook/add-transaction", {
+  addTransaction: (notebook_id: string, payload: AddTransactionPayload) =>
+    apiRequest<NotebookDetail>(`/notebook/${notebook_id}/add-transaction`, {
       method: "POST",
       body: JSON.stringify(payload),
     }),
 
   removeTransaction: (notebook_id: string, transaction_id: string) =>
-    apiRequest<NotebookDetail>("/notebook/remove-transaction", {
-      method: "POST",
-      body: JSON.stringify({ notebook_id, transaction_id }),
-    }),
+    apiRequest<NotebookDetail>(
+      `/notebook/${notebook_id}/remove-transaction/${transaction_id}`,
+      {
+        method: "POST",
+      }
+    ),
 };

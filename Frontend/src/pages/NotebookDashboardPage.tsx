@@ -224,8 +224,7 @@ export function NotebookDashboardPage() {
     setAddTxError(null);
     setAddingTx(true);
     try {
-      const updatedNotebook = await notebookApi.addTransaction({
-        notebook_id: id,
+      const updatedNotebook = await notebookApi.addTransaction(id, {
         paidBy: txPaidBy,
         participants: txParticipants,
         amount: Number(txAmount),
