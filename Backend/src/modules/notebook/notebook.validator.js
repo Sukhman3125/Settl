@@ -91,6 +91,23 @@ export const remove_transaction = [
     mongo_id("transaction_id")
 ];
 
+export const add_settlement = [
+    mongo_id("notebook_id"),
+    user("from"),
+    user("to").custom((to, { req }) => {
+        const from = typeof req.body?.from === "string"
+            ? req.body.from.trim().toLowerCase()
+            : req.body?.from;
+        if (to === from)
+            throw new Error("Sender and recipient cannot be the same user");
+        return true;
+    }),
+    body("amount")
+        .isFloat({ gt: 0 })
+        .withMessage("Amount must be a positive number")
+        .toFloat()
+];
+
 export const get = [
     mongo_id("notebook_id")
 ];

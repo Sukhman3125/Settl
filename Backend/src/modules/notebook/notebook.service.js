@@ -77,7 +77,7 @@ const my_notebooks = async (user_id, page) => {
     return notebooks;
 };
 
-const add_transaction = async ({ addedBy, notebook, paidBy, participants, amount, description }) => {
+const add_transaction = async ({ addedBy, notebook, paidBy, participants, amount, description, isSettlement }) => {
     const usernames = [...new Set([paidBy, ...participants])];
 
     const users = await User.find({
@@ -119,6 +119,7 @@ const add_transaction = async ({ addedBy, notebook, paidBy, participants, amount
         participants: participantIds,
         amount,
         description: description ?? "",
+        isSettlement: isSettlement ?? false
     });
 
     await updateSettlements(notebook);

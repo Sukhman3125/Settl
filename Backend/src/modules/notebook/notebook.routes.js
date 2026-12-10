@@ -77,6 +77,16 @@ router.post(
     notebookController.remove_transaction
 );
 
+router.post(
+    "/:notebook_id/add-settlement",
+    verifyJWT,
+    rateLimiter(rates.LENIENT_RATE),
+    validators.add_settlement,
+    validate,
+    verifyParticipation("_id name participants transactions"),
+    notebookController.add_settlement
+);
+
 router.get(
     "/:notebook_id",
     verifyJWT,

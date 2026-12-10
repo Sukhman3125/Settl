@@ -31,6 +31,11 @@ const transactionSchema = new Schema(
             trim: true,
             maxlength: constants.DESC_MAX_LEN,
             default: ""
+        },
+
+        isSettlement: {
+            type: Boolean,
+            default: false
         }
     },
     {

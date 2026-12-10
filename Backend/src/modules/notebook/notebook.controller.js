@@ -174,6 +174,34 @@ const remove_transaction = asyncHandler(async (req, res) => {
         );
 });
 
+const add_settlement = asyncHandler(async (req, res) => {
+    const addedBy = req.user._id;
+    const notebook = req.notebook;
+    const { from, to, amount } = req.body;
+
+    const settlements = await notebookService.add_transaction(
+        { addedBy, notebook, paidBy: from, participants: [to], amount, isSettlement: true }
+    );
+
+    emitNotebookUpdated({
+        action: "transaction_added",
+        notebookId: notebook._id,
+        participantIds: notebook.participants,
+        notebook: settlements,
+        actorId: addedBy,
+    });
+
+    return res
+        .status(201)
+        .json(
+            new ApiResponse(
+                201,
+                settlements,
+                "Successfully added the settlement"
+            )
+        );
+});
+
 const get = asyncHandler(async (req, res) => {
     const notebook = await notebookService.convertIdsToUsernames(req.notebook);
     return res
@@ -195,5 +223,6 @@ export {
     my_notebooks,
     add_transaction,
     remove_transaction,
+    add_settlement,
     get
 }
