@@ -31,7 +31,7 @@ export function Navbar() {
             type="button"
             onClick={toggleTheme}
             aria-label={theme === "dark" ? "Switch to light mode" : "Switch to dark mode"}
-            title={theme === "dark" ? "Switch to corporate light theme" : "Switch to forest dark theme"}
+            title={theme === "dark" ? "Switch to light theme" : "Switch to dark theme"}
             className="btn btn-ghost btn-sm btn-square border border-base-300"
           >
             {theme === "dark" ? (

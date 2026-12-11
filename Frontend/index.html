@@ -13,7 +13,7 @@
             window.matchMedia("(prefers-color-scheme: dark)").matches;
           var isDark = stored ? stored === "dark" : prefersDark;
           var root = document.documentElement;
-          root.setAttribute("data-theme", isDark ? "forest" : "corporate");
+          root.setAttribute("data-theme", isDark ? "corporate-dark" : "corporate");
           root.classList.toggle("dark", isDark);
         } catch (e) {}
       })();

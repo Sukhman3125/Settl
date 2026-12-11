@@ -7,7 +7,7 @@ import {
 } from "react";
 
 export type Theme = "light" | "dark";
-export type DaisyTheme = "corporate" | "forest";
+export type DaisyTheme = "corporate" | "corporate-dark";
 
 const STORAGE_KEY = "settl-theme";
 
@@ -36,7 +36,7 @@ function getInitialTheme(): Theme {
 
 export function ThemeProvider({ children }: { children: ReactNode }) {
   const [theme, setTheme] = useState<Theme>(getInitialTheme);
-  const daisyTheme: DaisyTheme = theme === "dark" ? "forest" : "corporate";
+  const daisyTheme: DaisyTheme = theme === "dark" ? "corporate-dark" : "corporate";
 
   useEffect(() => {
     const root = document.documentElement;

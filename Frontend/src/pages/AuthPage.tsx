@@ -114,7 +114,7 @@ export function AuthPage() {
         type="button"
         onClick={toggleTheme}
         aria-label={theme === "dark" ? "Switch to light mode" : "Switch to dark mode"}
-        title={theme === "dark" ? "Switch to corporate light theme" : "Switch to forest dark theme"}
+        title={theme === "dark" ? "Switch to light theme" : "Switch to dark theme"}
         className="btn btn-sm btn-square fixed top-4 right-4 border border-base-300 bg-base-100 text-base-content shadow-xs"
       >
         {theme === "dark" ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
