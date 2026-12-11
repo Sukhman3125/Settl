@@ -1119,9 +1119,31 @@ export function NotebookDashboardPage() {
               </div>
 
               <div>
-                <label className="mb-1.5 block text-sm font-medium text-base-content/80">
-                  Split Between
-                </label>
+                <div className="mb-1.5 flex items-center justify-between gap-2">
+                  <label className="text-sm font-medium text-base-content/80">
+                    Split Between
+                  </label>
+                  <div className="flex items-center gap-1.5">
+                    <button
+                      type="button"
+                      disabled={
+                        txParticipants.length === notebook.participants.length
+                      }
+                      onClick={() => setTxParticipants(notebook.participants)}
+                      className="btn btn-xs border border-base-300 bg-base-200 text-xs font-medium text-base-content hover:bg-base-300 disabled:border-base-300/50 disabled:bg-base-200/40 disabled:text-base-content/30 disabled:shadow-none"
+                    >
+                      Select all
+                    </button>
+                    <button
+                      type="button"
+                      disabled={txParticipants.length === 0}
+                      onClick={() => setTxParticipants([])}
+                      className="btn btn-xs border border-base-300 bg-base-200 text-xs font-medium text-base-content hover:bg-base-300 disabled:border-base-300/50 disabled:bg-base-200/40 disabled:text-base-content/30 disabled:shadow-none"
+                    >
+                      Clear
+                    </button>
+                  </div>
+                </div>
                 <div className="flex flex-wrap gap-2">
                   {notebook.participants.map((p) => {
                     const selected = txParticipants.includes(p);
