@@ -924,13 +924,10 @@ export function NotebookDashboardPage() {
                             )}
                           </div>
                           {tx.isSettlement ? (
-                            <p className="text-xs text-base-content/70">
-                              Paid by{" "}
-                              <span className="font-medium text-base-content">
-                                @{tx.paidBy}
-                              </span>{" "}
-                              • Settled to{" "}
-                              <span className="font-medium text-base-content/90">
+                            <p className="flex flex-wrap items-center gap-1.5 text-xs font-medium text-base-content/85">
+                              <span>@{tx.paidBy}</span>
+                              <ArrowRight className="h-3.5 w-3.5 shrink-0 text-base-content/50" />
+                              <span>
                                 {tx.participants.map((p) => `@${p}`).join(", ")}
                               </span>
                             </p>
