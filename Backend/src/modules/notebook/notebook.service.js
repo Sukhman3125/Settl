@@ -1,6 +1,6 @@
 import { ApiError } from "../../utils/ApiError.js";
 import { Notebook } from "./notebook.model.js";
-import { Transaction } from "./transaction.model.js";
+import { Transaction } from "../transaction/transaction.model.js";
 import * as constants from "../../config/constants.js";
 import { minimiseExpenses } from "../expenseMinimiser/expenseMinimiser.js";
 import { User } from "../user/user.model.js";
@@ -227,5 +227,6 @@ export {
     my_notebooks,
     add_transaction,
     remove_transaction,
+    updateSettlements,
     convertIdsToUsernames
 };
