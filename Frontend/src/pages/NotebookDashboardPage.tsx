@@ -1124,6 +1124,21 @@ export function NotebookDashboardPage() {
                     Split Between
                   </label>
                   <div className="flex items-center gap-1.5">
+                    {user?.username &&
+                      notebook.participants.includes(user.username) && (
+                        <button
+                          type="button"
+                          aria-pressed={txParticipants.includes(user.username)}
+                          onClick={() => toggleTxParticipant(user.username)}
+                          className={`btn btn-xs text-xs font-medium ${
+                            txParticipants.includes(user.username)
+                              ? "btn-primary"
+                              : "border border-base-300 bg-base-200 text-base-content hover:bg-base-300"
+                          }`}
+                        >
+                          Me
+                        </button>
+                      )}
                     <button
                       type="button"
                       disabled={
