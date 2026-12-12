@@ -42,6 +42,22 @@ const transactionSchema = new Schema(
         isSettlement: {
             type: Boolean,
             default: false
+        },
+
+        tags: {
+            type: [{
+                type: String,
+                trim: true,
+                lowercase: true,
+                maxlength: constants.TAG_MAX_LEN,
+            }],
+            default: [],
+            validate: {
+                validator: function (value) {
+                    return Array.isArray(value) && value.length <= constants.MAX_TAGS_PER_TRANSACTION;
+                },
+                message: `Cannot exceed ${constants.MAX_TAGS_PER_TRANSACTION} tags per transaction`,
+            },
         }
     },
     {

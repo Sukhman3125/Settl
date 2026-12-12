@@ -9,6 +9,7 @@ export interface AddTransactionPayload {
   participants: string[];
   amount: number;
   description?: string;
+  tags?: string[];
 }
 
 export interface AddSettlementPayload {

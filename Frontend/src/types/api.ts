@@ -20,6 +20,7 @@ export interface Transaction {
   amount: number;
   description: string;
   isSettlement?: boolean;
+  tags?: string[];
   createdAt: string;
 }
 

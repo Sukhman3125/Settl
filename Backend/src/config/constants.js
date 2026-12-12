@@ -5,3 +5,5 @@ export const MAX_OTP_ATTEMPTS = 5;
 
 export const NOTEBOOKS_IN_A_PAGE = 10;
 export const DESC_MAX_LEN = 100;
+export const TAG_MAX_LEN = 10;
+export const MAX_TAGS_PER_TRANSACTION = 3;

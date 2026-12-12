@@ -83,7 +83,35 @@ export const add_transaction = [
         .bail()
         .trim()
         .isLength({ max: constants.DESC_MAX_LEN })
-        .withMessage(`Description cannot exceed ${constants.DESC_MAX_LEN} characters`)
+        .withMessage(`Description cannot exceed ${constants.DESC_MAX_LEN} characters`),
+
+    body("tags")
+        .optional()
+        .isArray({ max: constants.MAX_TAGS_PER_TRANSACTION })
+        .withMessage(`Cannot exceed ${constants.MAX_TAGS_PER_TRANSACTION} tags per transaction`)
+        .bail()
+        .custom((tags, { req }) => {
+            if (!tags.every(tag => typeof tag === "string")) {
+                throw new Error("Each tag must be a string");
+            }
+
+            const normalized = tags.map(tag => tag.trim().toLowerCase());
+
+            if (normalized.some(tag => tag.length === 0)) {
+                throw new Error("Tags cannot be empty");
+            }
+
+            if (normalized.some(tag => tag.length > constants.TAG_MAX_LEN)) {
+                throw new Error(`Each tag cannot exceed ${constants.TAG_MAX_LEN} characters`);
+            }
+
+            if (new Set(normalized).size !== normalized.length) {
+                throw new Error("Tags cannot contain duplicates");
+            }
+
+            req.body.tags = normalized;
+            return true;
+        })
 ];
 
 export const remove_transaction = [

@@ -1,4 +1,11 @@
-import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type FormEvent,
+} from "react";
 import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
 import {
   ArrowDown,
@@ -6,12 +13,14 @@ import {
   ArrowLeftRight,
   ArrowRight,
   ArrowUp,
+  ChevronDown,
   LogOut,
   Pencil,
   Plus,
   Receipt,
   RotateCcw,
   Search,
+  Tag,
   Trash2,
   UserPlus,
   Users,
@@ -36,6 +45,19 @@ import type {
 type PersonRoleFilter = "involved" | "paid" | "split";
 type TxSortBy = "createdAt" | "amount";
 type SortOrder = "asc" | "desc";
+
+const TAG_MAX_LEN = 10;
+const MAX_TAGS_PER_TRANSACTION = 3;
+const PRESET_TAGS = [
+  "food",
+  "transport",
+  "hotel",
+  "groceries",
+  "shopping",
+  "tickets",
+  "utilities",
+  "fuel",
+] as const;
 
 function matchesPersonFilter(
   tx: Transaction,
@@ -72,6 +94,9 @@ export function NotebookDashboardPage() {
   const [isAddTxOpen, setIsAddTxOpen] = useState(false);
   const [txAmount, setTxAmount] = useState("");
   const [txDescription, setTxDescription] = useState("");
+  const [txTags, setTxTags] = useState<string[]>([]);
+  const [txTagInput, setTxTagInput] = useState("");
+  const [isTxTagsOpen, setIsTxTagsOpen] = useState(false);
   const [txPaidBy, setTxPaidBy] = useState("");
   const [txParticipants, setTxParticipants] = useState<string[]>([]);
   const [addingTx, setAddingTx] = useState(false);
@@ -106,6 +131,10 @@ export function NotebookDashboardPage() {
   const [personFilter, setPersonFilter] = useState("");
   const [personRoleFilter, setPersonRoleFilter] =
     useState<PersonRoleFilter>("involved");
+  const [tagFilters, setTagFilters] = useState<string[]>([]);
+  const [tagSearch, setTagSearch] = useState("");
+  const [isTagFilterOpen, setIsTagFilterOpen] = useState(false);
+  const tagFilterDropdownRef = useRef<HTMLDivElement | null>(null);
   const [searchQuery, setSearchQuery] = useState("");
   const [senderLeftOnly, setSenderLeftOnly] = useState(false);
   const [sortBy, setSortBy] = useState<TxSortBy>("createdAt");
@@ -114,6 +143,9 @@ export function NotebookDashboardPage() {
   const resetTransactionControls = useCallback(() => {
     setPersonFilter("");
     setPersonRoleFilter("involved");
+    setTagFilters([]);
+    setTagSearch("");
+    setIsTagFilterOpen(false);
     setSearchQuery("");
     setSenderLeftOnly(false);
     setSortBy("createdAt");
@@ -123,6 +155,32 @@ export function NotebookDashboardPage() {
   useEffect(() => {
     resetTransactionControls();
   }, [id, resetTransactionControls]);
+
+  useEffect(() => {
+    if (!isTagFilterOpen) return;
+
+    const handlePointerDown = (event: MouseEvent) => {
+      if (
+        tagFilterDropdownRef.current &&
+        !tagFilterDropdownRef.current.contains(event.target as Node)
+      ) {
+        setIsTagFilterOpen(false);
+      }
+    };
+
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        setIsTagFilterOpen(false);
+      }
+    };
+
+    document.addEventListener("mousedown", handlePointerDown);
+    document.addEventListener("keydown", handleKeyDown);
+    return () => {
+      document.removeEventListener("mousedown", handlePointerDown);
+      document.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [isTagFilterOpen]);
 
   const loadNotebook = useCallback(async (silent = false) => {
     if (!id) return;
@@ -220,6 +278,9 @@ export function NotebookDashboardPage() {
     setAddTxError(null);
     setTxAmount("");
     setTxDescription("");
+    setTxTags([]);
+    setTxTagInput("");
+    setIsTxTagsOpen(false);
     setTxPaidBy(user?.username ?? notebook.participants[0] ?? "");
     setTxParticipants(notebook.participants);
     setIsAddTxOpen(true);
@@ -307,6 +368,46 @@ export function NotebookDashboardPage() {
     );
   };
 
+  const toggleTxTag = (tag: string) => {
+    setAddTxError(null);
+    setTxTags((prev) => {
+      if (prev.includes(tag)) {
+        return prev.filter((t) => t !== tag);
+      }
+      if (prev.length >= MAX_TAGS_PER_TRANSACTION) {
+        return prev;
+      }
+      return [...prev, tag];
+    });
+  };
+
+  const handleAddCustomTag = () => {
+    const normalized = txTagInput.trim().toLowerCase();
+    if (!normalized) return;
+
+    if (normalized.length > TAG_MAX_LEN) {
+      setAddTxError(`Each tag can be at most ${TAG_MAX_LEN} characters.`);
+      return;
+    }
+
+    if (txTags.includes(normalized)) {
+      setTxTagInput("");
+      setAddTxError(null);
+      return;
+    }
+
+    if (txTags.length >= MAX_TAGS_PER_TRANSACTION) {
+      setAddTxError(
+        `You can add at most ${MAX_TAGS_PER_TRANSACTION} tags per transaction.`
+      );
+      return;
+    }
+
+    setTxTags((prev) => [...prev, normalized]);
+    setTxTagInput("");
+    setAddTxError(null);
+  };
+
   const handleAddParticipant = async (e: FormEvent) => {
     e.preventDefault();
     if (!id) return;
@@ -334,6 +435,24 @@ export function NotebookDashboardPage() {
       return;
     }
 
+    const pendingTag = txTagInput.trim().toLowerCase();
+    let finalTags = txTags;
+    if (pendingTag) {
+      if (pendingTag.length > TAG_MAX_LEN) {
+        setAddTxError(`Each tag can be at most ${TAG_MAX_LEN} characters.`);
+        return;
+      }
+      if (!finalTags.includes(pendingTag)) {
+        if (finalTags.length >= MAX_TAGS_PER_TRANSACTION) {
+          setAddTxError(
+            `You can add at most ${MAX_TAGS_PER_TRANSACTION} tags per transaction.`
+          );
+          return;
+        }
+        finalTags = [...finalTags, pendingTag];
+      }
+    }
+
     setAddTxError(null);
     setAddingTx(true);
     try {
@@ -342,6 +461,7 @@ export function NotebookDashboardPage() {
         participants: txParticipants,
         amount: Number(txAmount),
         description: txDescription.trim() || undefined,
+        tags: finalTags.length > 0 ? finalTags : undefined,
       });
       setNotebook(updatedNotebook);
       setIsAddTxOpen(false);
@@ -453,6 +573,32 @@ export function NotebookDashboardPage() {
     );
   }, [notebook]);
 
+  const availableTags = useMemo(() => {
+    if (!notebook) return [];
+    const tags = new Set<string>();
+    for (const tx of notebook.transactions) {
+      for (const tag of tx.tags ?? []) {
+        if (tag) tags.add(tag);
+      }
+    }
+    for (const tag of tagFilters) {
+      tags.add(tag);
+    }
+    return [...tags].sort((a, b) => a.localeCompare(b));
+  }, [notebook, tagFilters]);
+
+  const matchingAvailableTags = useMemo(() => {
+    const q = tagSearch.trim().toLowerCase();
+    if (!q) return availableTags;
+    return availableTags.filter((tag) => tag.includes(q));
+  }, [availableTags, tagSearch]);
+
+  const toggleTagFilter = (tag: string) => {
+    setTagFilters((prev) =>
+      prev.includes(tag) ? prev.filter((t) => t !== tag) : [...prev, tag]
+    );
+  };
+
   const filteredTransactions = useMemo(() => {
     if (!notebook) return [];
     const query = searchQuery.trim().toLowerCase();
@@ -462,6 +608,12 @@ export function NotebookDashboardPage() {
       .map((tx, index) => ({ tx, index }))
       .filter(({ tx }) => {
         if (personFilter && !matchesPersonFilter(tx, personFilter, personRoleFilter)) {
+          return false;
+        }
+        if (
+          tagFilters.length > 0 &&
+          !(tx.tags ?? []).some((tag) => tagFilters.includes(tag))
+        ) {
           return false;
         }
         if (senderLeftOnly && participantsSet.has(tx.addedBy)) {
@@ -499,6 +651,7 @@ export function NotebookDashboardPage() {
     notebook,
     personFilter,
     personRoleFilter,
+    tagFilters,
     searchQuery,
     senderLeftOnly,
     sortBy,
@@ -506,7 +659,10 @@ export function NotebookDashboardPage() {
   ]);
 
   const isFiltered = Boolean(
-    personFilter || searchQuery.trim() || senderLeftOnly
+    personFilter ||
+      tagFilters.length > 0 ||
+      searchQuery.trim() ||
+      senderLeftOnly
   );
   const hasActiveControls =
     isFiltered || sortBy !== "createdAt" || sortOrder !== "desc";
@@ -725,6 +881,115 @@ export function NotebookDashboardPage() {
                         })}
                       </select>
 
+                      {availableTags.length > 0 && (
+                        <div ref={tagFilterDropdownRef} className="relative">
+                          <button
+                            type="button"
+                            onClick={() => setIsTagFilterOpen((prev) => !prev)}
+                            aria-expanded={isTagFilterOpen}
+                            aria-haspopup="listbox"
+                            aria-label="Filter by tags"
+                            className={`btn btn-sm gap-1.5 text-xs font-medium ${
+                              tagFilters.length > 0 || isTagFilterOpen
+                                ? "btn-primary"
+                                : "border border-base-content/20 bg-base-100 text-base-content hover:bg-base-200"
+                            }`}
+                          >
+                            <Tag className="h-3.5 w-3.5" />
+                            <span>
+                              Tags
+                              {tagFilters.length > 0
+                                ? ` (${tagFilters.length})`
+                                : ""}
+                            </span>
+                            <ChevronDown
+                              className={`h-3.5 w-3.5 transition-transform ${
+                                isTagFilterOpen ? "rotate-180" : ""
+                              }`}
+                            />
+                          </button>
+
+                          {isTagFilterOpen && (
+                            <div className="absolute left-0 top-full z-30 mt-1.5 w-64 rounded-box border border-base-300 bg-base-100 p-2.5 shadow-xl sm:left-auto sm:right-0">
+                              <label className="input input-xs mb-2 flex w-full items-center gap-1.5 bg-base-100">
+                                <Search className="h-3 w-3 shrink-0 text-base-content/50" />
+                                <input
+                                  type="text"
+                                  autoFocus
+                                  value={tagSearch}
+                                  onChange={(e) => setTagSearch(e.target.value)}
+                                  placeholder="Search tags..."
+                                  aria-label="Search tags"
+                                  className="w-full text-xs text-base-content placeholder:text-base-content/45"
+                                />
+                                {tagSearch && (
+                                  <button
+                                    type="button"
+                                    onClick={() => setTagSearch("")}
+                                    aria-label="Clear tag search"
+                                    className="text-base-content/50 hover:text-base-content"
+                                  >
+                                    <X className="h-3 w-3" />
+                                  </button>
+                                )}
+                              </label>
+
+                              {matchingAvailableTags.length === 0 ? (
+                                <p className="px-1 py-2 text-center text-xs text-base-content/55">
+                                  No tags match &ldquo;{tagSearch.trim()}&rdquo;
+                                </p>
+                              ) : (
+                                <ul
+                                  role="listbox"
+                                  aria-multiselectable="true"
+                                  className="max-h-48 space-y-0.5 overflow-y-auto pr-0.5"
+                                >
+                                  {matchingAvailableTags.map((tag) => {
+                                    const selected = tagFilters.includes(tag);
+                                    return (
+                                      <li key={tag}>
+                                        <button
+                                          type="button"
+                                          role="option"
+                                          aria-selected={selected}
+                                          onClick={() => toggleTagFilter(tag)}
+                                          className={`flex w-full items-center gap-2 rounded-btn px-2 py-1.5 text-left text-xs transition ${
+                                            selected
+                                              ? "bg-primary/10 font-medium text-base-content"
+                                              : "text-base-content/80 hover:bg-base-200"
+                                          }`}
+                                        >
+                                          <input
+                                            type="checkbox"
+                                            checked={selected}
+                                            readOnly
+                                            tabIndex={-1}
+                                            className="checkbox checkbox-xs checkbox-primary pointer-events-none"
+                                          />
+                                          <span className="truncate">#{tag}</span>
+                                        </button>
+                                      </li>
+                                    );
+                                  })}
+                                </ul>
+                              )}
+
+                              {tagFilters.length > 0 && (
+                                <div className="mt-2 flex justify-end border-t border-base-300/60 pt-2">
+                                  <button
+                                    type="button"
+                                    onClick={() => setTagFilters([])}
+                                    className="btn btn-ghost btn-xs text-xs text-base-content/70 hover:text-base-content"
+                                  >
+                                    Clear tags
+                                  </button>
+                                </div>
+                              )}
+                            </div>
+                          )}
+                        </div>
+                      )}
+
                       <div className="join">
                         <select
                           value={sortBy}
@@ -767,7 +1032,8 @@ export function NotebookDashboardPage() {
                   {(user?.username ||
                     hasLeftSenderTx ||
                     senderLeftOnly ||
-                    personFilter) && (
+                    personFilter ||
+                    tagFilters.length > 0) && (
                     <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
                       {user?.username && (
                         <button
@@ -828,6 +1094,27 @@ export function NotebookDashboardPage() {
                               }`}
                             >
                               {option.label}
+                            </button>
+                          ))}
+                        </>
+                      )}
+
+                      {tagFilters.length > 0 && (
+                        <>
+                          <span
+                            aria-hidden="true"
+                            className="mx-1 h-3.5 w-px bg-base-300"
+                          />
+                          {tagFilters.map((tag) => (
+                            <button
+                              key={tag}
+                              type="button"
+                              onClick={() => toggleTagFilter(tag)}
+                              title="Remove tag filter"
+                              className="btn btn-xs btn-primary gap-1 rounded-full"
+                            >
+                              #{tag}
+                              <X className="h-3 w-3" />
                             </button>
                           ))}
                         </>
@@ -952,6 +1239,27 @@ export function NotebookDashboardPage() {
                             )}{" "}
                             • {new Date(tx.createdAt).toLocaleString()}
                           </p>
+                          {(tx.tags ?? []).length > 0 && (
+                            <div className="flex flex-wrap gap-1 pt-0.5">
+                              {(tx.tags ?? []).map((tag) => {
+                                const isActiveTag = tagFilters.includes(tag);
+                                return (
+                                  <button
+                                    key={tag}
+                                    type="button"
+                                    onClick={() => toggleTagFilter(tag)}
+                                    className={`badge badge-xs cursor-pointer transition ${
+                                      isActiveTag
+                                        ? "badge-primary"
+                                        : "border-base-300 bg-base-200 text-base-content/80 hover:bg-base-300"
+                                    }`}
+                                  >
+                                    #{tag}
+                                  </button>
+                                );
+                              })}
+                            </div>
+                          )}
                         </div>
 
                         <div className="flex shrink-0 items-center gap-3">
@@ -1050,7 +1358,7 @@ export function NotebookDashboardPage() {
       {/* Add Transaction Modal */}
       {isAddTxOpen && notebook && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-xs">
-          <div className="w-full max-w-md rounded-box border border-base-300 bg-base-100 p-5 shadow-xl sm:p-6">
+          <div className="max-h-[90vh] w-full max-w-md overflow-y-auto rounded-box border border-base-300 bg-base-100 p-5 shadow-xl sm:p-6">
             <div className="mb-4 flex items-center justify-between">
               <h2 className="text-lg font-semibold text-base-content">
                 Add Transaction
@@ -1175,6 +1483,120 @@ export function NotebookDashboardPage() {
                     );
                   })}
                 </div>
+              </div>
+
+              <div className="rounded-box border border-base-300/80 bg-base-200/35 px-3 py-2">
+                <button
+                  type="button"
+                  onClick={() => setIsTxTagsOpen((prev) => !prev)}
+                  aria-expanded={isTxTagsOpen}
+                  className="flex w-full items-center justify-between gap-2 py-0.5 text-sm font-medium text-base-content/80 transition hover:text-base-content"
+                >
+                  <span className="flex items-center gap-2">
+                    <Tag className="h-3.5 w-3.5 text-base-content/60" />
+                    <span>Tags (optional, max {MAX_TAGS_PER_TRANSACTION})</span>
+                  </span>
+                  <span className="flex items-center gap-1.5">
+                    {txTags.length > 0 && (
+                      <span className="badge badge-primary badge-xs">
+                        {txTags.length}/{MAX_TAGS_PER_TRANSACTION}
+                      </span>
+                    )}
+                    <ChevronDown
+                      className={`h-4 w-4 text-base-content/60 transition-transform ${
+                        isTxTagsOpen ? "rotate-180" : ""
+                      }`}
+                    />
+                  </span>
+                </button>
+
+                {!isTxTagsOpen && txTags.length > 0 && (
+                  <div className="mt-2 flex flex-wrap gap-1.5">
+                    {txTags.map((tag) => (
+                      <button
+                        key={tag}
+                        type="button"
+                        onClick={() => toggleTxTag(tag)}
+                        title="Click to remove tag"
+                        className="btn btn-xs btn-primary gap-1 rounded-full"
+                      >
+                        #{tag}
+                        <X className="h-3 w-3" />
+                      </button>
+                    ))}
+                  </div>
+                )}
+
+                {isTxTagsOpen && (
+                  <div className="mt-2.5 space-y-2 border-t border-base-300/60 pt-2.5">
+                    {txTags.length > 0 && (
+                      <div className="flex flex-wrap gap-1.5">
+                        {txTags.map((tag) => (
+                          <button
+                            key={tag}
+                            type="button"
+                            onClick={() => toggleTxTag(tag)}
+                            title="Click to remove tag"
+                            className="btn btn-xs btn-primary gap-1 rounded-full"
+                          >
+                            #{tag}
+                            <X className="h-3 w-3" />
+                          </button>
+                        ))}
+                      </div>
+                    )}
+
+                    <div className="flex gap-2">
+                      <input
+                        type="text"
+                        maxLength={TAG_MAX_LEN}
+                        value={txTagInput}
+                        disabled={txTags.length >= MAX_TAGS_PER_TRANSACTION}
+                        onChange={(e) => setTxTagInput(e.target.value)}
+                        onKeyDown={(e) => {
+                          if (e.key === "Enter" || e.key === ",") {
+                            e.preventDefault();
+                            handleAddCustomTag();
+                          }
+                        }}
+                        placeholder={`Custom tag (max ${TAG_MAX_LEN} chars)`}
+                        className="input input-bordered input-sm flex-1 bg-base-100 text-base text-base-content sm:text-sm"
+                      />
+                      <button
+                        type="button"
+                        disabled={
+                          !txTagInput.trim() ||
+                          txTags.length >= MAX_TAGS_PER_TRANSACTION
+                        }
+                        onClick={handleAddCustomTag}
+                        className="btn btn-outline btn-sm"
+                      >
+                        Add
+                      </button>
+                    </div>
+
+                    <div className="flex flex-wrap gap-1.5">
+                      {PRESET_TAGS.map((tag) => {
+                        const selected = txTags.includes(tag);
+                        const disabled =
+                          !selected && txTags.length >= MAX_TAGS_PER_TRANSACTION;
+                        return (
+                          <button
+                            key={tag}
+                            type="button"
+                            disabled={disabled}
+                            onClick={() => toggleTxTag(tag)}
+                            className={`btn btn-xs rounded-full ${
+                              selected ? "btn-primary" : "btn-outline"
+                            }`}
+                          >
+                            #{tag}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                )}
               </div>
 
               <div className="flex justify-end gap-2 pt-2">
