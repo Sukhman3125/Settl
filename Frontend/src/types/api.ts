@@ -51,6 +51,7 @@ export interface NotebookDetail {
 export type NotebookSocketAction =
   | "transaction_added"
   | "transaction_removed"
+  | "transaction_updated"
   | "participant_added"
   | "participant_left"
   | "notebook_renamed";

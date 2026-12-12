@@ -27,6 +27,7 @@ import {
   X,
 } from "lucide-react";
 import { notebookApi } from "../api/notebooks";
+import { transactionApi } from "../api/transactions";
 import { ApiClientError } from "../api/client";
 import { Navbar } from "../components/Navbar";
 import {
@@ -58,6 +59,34 @@ const PRESET_TAGS = [
   "utilities",
   "fuel",
 ] as const;
+
+function validateNewTag(
+  rawTag: string,
+  existingTags: string[]
+): { tag: string | null; error: string | null } {
+  const normalized = rawTag.trim().toLowerCase();
+  if (!normalized) return { tag: null, error: null };
+
+  if (normalized.length > TAG_MAX_LEN) {
+    return {
+      tag: null,
+      error: `Each tag can be at most ${TAG_MAX_LEN} characters.`,
+    };
+  }
+
+  if (existingTags.includes(normalized)) {
+    return { tag: null, error: null };
+  }
+
+  if (existingTags.length >= MAX_TAGS_PER_TRANSACTION) {
+    return {
+      tag: null,
+      error: `You can add at most ${MAX_TAGS_PER_TRANSACTION} tags per transaction.`,
+    };
+  }
+
+  return { tag: normalized, error: null };
+}
 
 function matchesPersonFilter(
   tx: Transaction,
@@ -104,6 +133,15 @@ export function NotebookDashboardPage() {
 
   const [removingTxId, setRemovingTxId] = useState<string | null>(null);
   const [leaving, setLeaving] = useState(false);
+
+  // Edit Transaction modal
+  const [editingTxId, setEditingTxId] = useState<string | null>(null);
+  const [editTxAmount, setEditTxAmount] = useState("");
+  const [editTxDescription, setEditTxDescription] = useState("");
+  const [editTagInput, setEditTagInput] = useState("");
+  const [savingEditTx, setSavingEditTx] = useState(false);
+  const [savingEditTag, setSavingEditTag] = useState(false);
+  const [editTxError, setEditTxError] = useState<string | null>(null);
 
   // Rename Notebook modal
   const [isRenameOpen, setIsRenameOpen] = useState(false);
@@ -382,30 +420,162 @@ export function NotebookDashboardPage() {
   };
 
   const handleAddCustomTag = () => {
-    const normalized = txTagInput.trim().toLowerCase();
-    if (!normalized) return;
-
-    if (normalized.length > TAG_MAX_LEN) {
-      setAddTxError(`Each tag can be at most ${TAG_MAX_LEN} characters.`);
+    const { tag, error: tagError } = validateNewTag(txTagInput, txTags);
+    if (tagError) {
+      setAddTxError(tagError);
       return;
     }
 
-    if (txTags.includes(normalized)) {
-      setTxTagInput("");
-      setAddTxError(null);
-      return;
+    if (tag) {
+      setTxTags((prev) => [...prev, tag]);
     }
-
-    if (txTags.length >= MAX_TAGS_PER_TRANSACTION) {
-      setAddTxError(
-        `You can add at most ${MAX_TAGS_PER_TRANSACTION} tags per transaction.`
-      );
-      return;
-    }
-
-    setTxTags((prev) => [...prev, normalized]);
     setTxTagInput("");
     setAddTxError(null);
+  };
+
+  const editingTx = useMemo(
+    () => notebook?.transactions.find((t) => t._id === editingTxId) ?? null,
+    [notebook, editingTxId]
+  );
+
+  const openEditTxModal = (tx: Transaction) => {
+    setEditTxError(null);
+    setEditTxAmount(String(tx.amount));
+    setEditTxDescription(tx.description ?? "");
+    setEditTagInput("");
+    setEditingTxId(tx._id);
+  };
+
+  const handleEditAddTag = async (rawTag: string) => {
+    if (!id || !editingTx || savingEditTag) return;
+    const currentTags = editingTx.tags ?? [];
+    const { tag, error: tagError } = validateNewTag(rawTag, currentTags);
+    if (tagError) {
+      setEditTxError(tagError);
+      return;
+    }
+    if (!tag) {
+      setEditTagInput("");
+      setEditTxError(null);
+      return;
+    }
+
+    setEditTxError(null);
+    setSavingEditTag(true);
+    try {
+      const updatedNotebook = await transactionApi.addTag(
+        id,
+        editingTx._id,
+        tag
+      );
+      setNotebook(updatedNotebook);
+      setEditTagInput("");
+    } catch (err) {
+      setEditTxError(
+        err instanceof ApiClientError ? err.message : "Failed to add tag"
+      );
+    } finally {
+      setSavingEditTag(false);
+    }
+  };
+
+  const handleEditRemoveTag = async (tag: string) => {
+    if (!id || !editingTx || savingEditTag) return;
+    setEditTxError(null);
+    setSavingEditTag(true);
+    try {
+      const updatedNotebook = await transactionApi.removeTag(
+        id,
+        editingTx._id,
+        tag
+      );
+      setNotebook(updatedNotebook);
+    } catch (err) {
+      setEditTxError(
+        err instanceof ApiClientError ? err.message : "Failed to remove tag"
+      );
+    } finally {
+      setSavingEditTag(false);
+    }
+  };
+
+  const handleEditToggleTag = (tag: string) => {
+    if (!editingTx) return;
+    if ((editingTx.tags ?? []).includes(tag)) {
+      void handleEditRemoveTag(tag);
+    } else {
+      void handleEditAddTag(tag);
+    }
+  };
+
+  const handleSaveEditTx = async (e: FormEvent) => {
+    e.preventDefault();
+    if (!id || !editingTx) return;
+
+    const parsedAmount = Number(editTxAmount);
+    if (!Number.isFinite(parsedAmount) || parsedAmount < 0.01) {
+      setEditTxError("Amount must be at least 0.01.");
+      return;
+    }
+
+    const trimmedDesc = editTxDescription.trim();
+    const amountChanged = parsedAmount !== editingTx.amount;
+    const descChanged = trimmedDesc !== (editingTx.description ?? "");
+
+    const currentTags = editingTx.tags ?? [];
+    const { tag: pendingTag, error: tagError } = validateNewTag(
+      editTagInput,
+      currentTags
+    );
+    if (tagError) {
+      setEditTxError(tagError);
+      return;
+    }
+
+    if (!amountChanged && !descChanged && !pendingTag) {
+      setEditingTxId(null);
+      return;
+    }
+
+    setEditTxError(null);
+    setSavingEditTx(true);
+    try {
+      let latestNotebook: NotebookDetail | null = null;
+      if (amountChanged) {
+        latestNotebook = await transactionApi.changeAmount(
+          id,
+          editingTx._id,
+          parsedAmount
+        );
+      }
+      if (descChanged) {
+        latestNotebook = await transactionApi.changeDescription(
+          id,
+          editingTx._id,
+          trimmedDesc
+        );
+      }
+      if (pendingTag) {
+        latestNotebook = await transactionApi.addTag(
+          id,
+          editingTx._id,
+          pendingTag
+        );
+      }
+      if (latestNotebook) {
+        setNotebook(latestNotebook);
+      }
+      setEditTagInput("");
+      setEditingTxId(null);
+    } catch (err) {
+      setEditTxError(
+        err instanceof ApiClientError
+          ? err.message
+          : "Failed to update transaction"
+      );
+    } finally {
+      setSavingEditTx(false);
+    }
   };
 
   const handleAddParticipant = async (e: FormEvent) => {
@@ -1191,6 +1361,7 @@ export function NotebookDashboardPage() {
                     );
                     const canRemove =
                       !senderStillInNotebook || tx.addedBy === user?.username;
+                    const canModify = !tx.isSettlement && canRemove;
 
                     return (
                       <li
@@ -1262,10 +1433,25 @@ export function NotebookDashboardPage() {
                           )}
                         </div>
 
-                        <div className="flex shrink-0 items-center gap-3">
-                          <span className="text-base font-bold tabular-nums text-base-content">
+                        <div className="flex shrink-0 items-center gap-1.5">
+                          <span className="mr-1.5 text-base font-bold tabular-nums text-base-content">
                             {tx.amount.toFixed(2)}
                           </span>
+                          {canModify && (
+                            <button
+                              type="button"
+                              onClick={() => openEditTxModal(tx)}
+                              title={
+                                senderStillInNotebook
+                                  ? "Edit transaction"
+                                  : "Sender left — any participant can edit"
+                              }
+                              aria-label="Edit transaction"
+                              className="btn btn-ghost btn-xs btn-square text-base-content/50 hover:text-base-content"
+                            >
+                              <Pencil className="h-4 w-4" />
+                            </button>
+                          )}
                           {canRemove && (
                             <button
                               type="button"
@@ -1613,6 +1799,172 @@ export function NotebookDashboardPage() {
                   className="btn btn-primary btn-sm"
                 >
                   {addingTx ? "Saving..." : "Save Transaction"}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* Edit Transaction Modal */}
+      {editingTx && notebook && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-xs">
+          <div className="max-h-[90vh] w-full max-w-md overflow-y-auto rounded-box border border-base-300 bg-base-100 p-5 shadow-xl sm:p-6">
+            <div className="mb-4 flex items-center justify-between">
+              <h2 className="text-lg font-semibold text-base-content">
+                Edit Transaction
+              </h2>
+              <button
+                type="button"
+                disabled={savingEditTx || savingEditTag}
+                onClick={() => setEditingTxId(null)}
+                className="btn btn-ghost btn-sm btn-square"
+              >
+                <X className="h-5 w-5" />
+              </button>
+            </div>
+
+            {editTxError && (
+              <div className="alert alert-error alert-soft mb-4 text-sm">
+                <span>{editTxError}</span>
+              </div>
+            )}
+
+            <form onSubmit={handleSaveEditTx} className="space-y-4">
+              <div>
+                <label className="mb-1.5 block text-sm font-medium text-base-content/80">
+                  Amount
+                </label>
+                <input
+                  type="number"
+                  step="0.01"
+                  min="0.01"
+                  required
+                  value={editTxAmount}
+                  onChange={(e) => setEditTxAmount(e.target.value)}
+                  className="input input-bordered w-full bg-base-100 text-base text-base-content sm:text-sm"
+                />
+              </div>
+
+              <div>
+                <label className="mb-1.5 block text-sm font-medium text-base-content/80">
+                  Description
+                </label>
+                <input
+                  type="text"
+                  maxLength={100}
+                  value={editTxDescription}
+                  onChange={(e) => setEditTxDescription(e.target.value)}
+                  placeholder="Dinner, cab, groceries..."
+                  className="input input-bordered w-full bg-base-100 text-base text-base-content sm:text-sm"
+                />
+              </div>
+
+              <div className="space-y-2 rounded-box border border-base-300/80 bg-base-200/35 p-3">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="flex items-center gap-1.5 text-sm font-medium text-base-content/80">
+                    <Tag className="h-3.5 w-3.5 text-base-content/60" />
+                    <span>Tags (max {MAX_TAGS_PER_TRANSACTION})</span>
+                  </span>
+                  <span className="text-xs text-base-content/55">
+                    {(editingTx.tags ?? []).length}/{MAX_TAGS_PER_TRANSACTION}
+                  </span>
+                </div>
+
+                {(editingTx.tags ?? []).length > 0 && (
+                  <div className="flex flex-wrap gap-1.5">
+                    {(editingTx.tags ?? []).map((tag) => (
+                      <button
+                        key={tag}
+                        type="button"
+                        disabled={savingEditTag || savingEditTx}
+                        onClick={() => void handleEditRemoveTag(tag)}
+                        title="Click to remove tag"
+                        className="btn btn-xs btn-primary gap-1 rounded-full"
+                      >
+                        #{tag}
+                        <X className="h-3 w-3" />
+                      </button>
+                    ))}
+                  </div>
+                )}
+
+                <div className="flex gap-2">
+                  <input
+                    type="text"
+                    maxLength={TAG_MAX_LEN}
+                    value={editTagInput}
+                    disabled={
+                      savingEditTag ||
+                      savingEditTx ||
+                      (editingTx.tags ?? []).length >= MAX_TAGS_PER_TRANSACTION
+                    }
+                    onChange={(e) => setEditTagInput(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter" || e.key === ",") {
+                        e.preventDefault();
+                        void handleEditAddTag(editTagInput);
+                      }
+                    }}
+                    placeholder={`Custom tag (max ${TAG_MAX_LEN} chars)`}
+                    className="input input-bordered input-sm flex-1 bg-base-100 text-base text-base-content sm:text-sm"
+                  />
+                  <button
+                    type="button"
+                    disabled={
+                      savingEditTag ||
+                      savingEditTx ||
+                      !editTagInput.trim() ||
+                      (editingTx.tags ?? []).length >= MAX_TAGS_PER_TRANSACTION
+                    }
+                    onClick={() => void handleEditAddTag(editTagInput)}
+                    className="btn btn-outline btn-sm"
+                  >
+                    Add
+                  </button>
+                </div>
+
+                <div className="flex flex-wrap gap-1.5">
+                  {PRESET_TAGS.map((tag) => {
+                    const selected = (editingTx.tags ?? []).includes(tag);
+                    const disabled =
+                      savingEditTag ||
+                      savingEditTx ||
+                      (!selected &&
+                        (editingTx.tags ?? []).length >=
+                          MAX_TAGS_PER_TRANSACTION);
+                    return (
+                      <button
+                        key={tag}
+                        type="button"
+                        disabled={disabled}
+                        onClick={() => handleEditToggleTag(tag)}
+                        className={`btn btn-xs rounded-full ${
+                          selected ? "btn-primary" : "btn-outline"
+                        }`}
+                      >
+                        #{tag}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              <div className="flex justify-end gap-2 pt-2">
+                <button
+                  type="button"
+                  disabled={savingEditTx || savingEditTag}
+                  onClick={() => setEditingTxId(null)}
+                  className="btn btn-ghost btn-sm"
+                >
+                  Close
+                </button>
+                <button
+                  type="submit"
+                  disabled={savingEditTx || savingEditTag}
+                  className="btn btn-primary btn-sm"
+                >
+                  {savingEditTx ? "Saving..." : "Save Changes"}
                 </button>
               </div>
             </form>
