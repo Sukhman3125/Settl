@@ -1,5 +1,6 @@
 import { ApiError } from "../../utils/ApiError.js";
 import { Notebook } from "./notebook.model.js";
+import { Transaction } from "./transaction.model.js";
 import * as constants from "../../config/constants.js";
 import { minimiseExpenses } from "../expenseMinimiser/expenseMinimiser.js";
 import { User } from "../user/user.model.js";
@@ -41,24 +42,18 @@ const add_participant = async ({ notebook, newUsername }) => {
 
 const leave = async (user_id, notebook) => {
     if (notebook.participants.length === 1) {
+        await Transaction.deleteMany({ notebook_id: notebook._id });
         await Notebook.findByIdAndDelete(notebook._id);
         return { deleted: true, participantIds: [], notebook: null };
     }
 
-    const updatedNotebook = await Notebook.findByIdAndUpdate(
-        notebook._id,
-        {
-            $pull: {
-                participants: user_id
-            }
-        },
-        { new: true }
-    );
+    notebook.participants.pull(user_id);
+    await notebook.save();
 
     return {
         deleted: false,
-        participantIds: updatedNotebook.participants,
-        notebook: await convertIdsToUsernames(updatedNotebook),
+        participantIds: notebook.participants,
+        notebook: await convertIdsToUsernames(notebook),
     };
 };
 
@@ -113,7 +108,8 @@ const add_transaction = async ({ addedBy, notebook, paidBy, participants, amount
         username => userMap.get(username)
     );
 
-    notebook.transactions.push({
+    const newTransaction = await Transaction.create({
+        notebook_id: notebook._id,
         addedBy,
         paidBy: paidById,
         participants: participantIds,
@@ -122,13 +118,15 @@ const add_transaction = async ({ addedBy, notebook, paidBy, participants, amount
         isSettlement: isSettlement ?? false
     });
 
+    notebook.transactions.push(newTransaction);
+
     await updateSettlements(notebook);
     return await convertIdsToUsernames(notebook);
 };
 
 const remove_transaction = async ({ notebook, user_id, transaction_id }) => {
     const transaction = notebook.transactions.find(
-        transaction => transaction._id.equals(transaction_id)
+        tx => tx._id.equals(transaction_id)
     );
 
     if (!transaction) {
@@ -148,9 +146,10 @@ const remove_transaction = async ({ notebook, user_id, transaction_id }) => {
         );
     }
 
-    notebook.transactions.pull({ _id: transaction_id });
-
+    notebook.transactions.pull(transaction._id);
     await updateSettlements(notebook);
+    await Transaction.deleteOne({ _id: transaction._id });
+
     return await convertIdsToUsernames(notebook);
 };
 
@@ -162,7 +161,7 @@ const updateSettlements = async (notebook) => {
 const convertIdsToUsernames = async (notebook) => {
     const notebookData = notebook.toObject();
 
-    const settlements = notebookData.settlements;
+    const settlements = notebookData.settlements ?? new Map();
 
     const userIds = new Set();
 
@@ -199,7 +198,7 @@ const convertIdsToUsernames = async (notebook) => {
 
     notebookData.participants = notebookData.participants?.map(getUsername);
 
-    notebookData.transactions = notebookData.transactions?.map(transaction => ({
+    notebookData.transactions = notebookData.transactions?.map(({ __v, ...transaction }) => ({
         ...transaction,
         addedBy: getUsername(transaction.addedBy),
         paidBy: getUsername(transaction.paidBy),
@@ -210,7 +209,7 @@ const convertIdsToUsernames = async (notebook) => {
         [...settlements.entries()].map(([debtor, payments]) => [
             getUsername(debtor),
             payments.map(payment => ({
-                ...payment.toObject(),
+                ...(payment.toObject ? payment.toObject() : payment),
                 to: getUsername(payment.to)
             }))
         ])

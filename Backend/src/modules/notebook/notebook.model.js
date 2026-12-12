@@ -1,47 +1,4 @@
 import mongoose, { Schema } from "mongoose";
-import * as constants from "../../config/constants.js";
-
-const transactionSchema = new Schema(
-    {
-        addedBy: {
-            type: Schema.Types.ObjectId,
-            ref: "User",
-            required: true
-        },
-        paidBy: {
-            type: Schema.Types.ObjectId,
-            ref: "User",
-            required: true,
-        },
-
-        participants: [{
-            type: Schema.Types.ObjectId,
-            ref: "User",
-            required: true,
-        }],
-
-        amount: {
-            type: Number,
-            required: true,
-            min: 0.01,
-        },
-
-        description: {
-            type: String,
-            trim: true,
-            maxlength: constants.DESC_MAX_LEN,
-            default: ""
-        },
-
-        isSettlement: {
-            type: Boolean,
-            default: false
-        }
-    },
-    {
-        timestamps: true,
-    }
-);
 
 const settlementSchema = new Schema(
     {
@@ -76,7 +33,10 @@ const notebookSchema = new Schema(
             type: Schema.Types.ObjectId,
             ref: "User"
         }],
-        transactions: [transactionSchema],
+        transactions: [{
+            type: Schema.Types.ObjectId,
+            ref: "Transaction"
+        }],
         settlements: {
             type: Map,
             of: [settlementSchema],

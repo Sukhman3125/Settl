@@ -44,7 +44,7 @@ router.post(
     rateLimiter(rates.STRICT_RATE),
     validators.leave,
     validate,
-    verifyParticipation("_id participants"),
+    verifyParticipation("_id name participants transactions settlements"),
     notebookController.leave
 )
 
