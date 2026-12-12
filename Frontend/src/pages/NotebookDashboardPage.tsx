@@ -88,6 +88,29 @@ function validateNewTag(
   return { tag: normalized, error: null };
 }
 
+function formatSplitParticipants(
+  txParticipants: string[],
+  notebookParticipants: string[]
+): string {
+  const txSet = new Set(txParticipants);
+  const currentSet = new Set(notebookParticipants);
+  const allCurrentIncluded =
+    notebookParticipants.length > 0 &&
+    notebookParticipants.every((p) => txSet.has(p));
+
+  if (allCurrentIncluded) {
+    const formerParticipants = txParticipants.filter(
+      (p) => !currentSet.has(p)
+    );
+    if (formerParticipants.length === 0) {
+      return "All";
+    }
+    return `All + ${formerParticipants.map((p) => `@${p}`).join(", ")}`;
+  }
+
+  return txParticipants.map((p) => `@${p}`).join(", ");
+}
+
 function matchesPersonFilter(
   tx: Transaction,
   person: string,
@@ -1397,7 +1420,10 @@ export function NotebookDashboardPage() {
                               </span>{" "}
                               • Split among{" "}
                               <span className="font-medium text-base-content/90">
-                                {tx.participants.map((p) => `@${p}`).join(", ")}
+                                {formatSplitParticipants(
+                                  tx.participants,
+                                  notebook.participants
+                                )}
                               </span>
                             </p>
                           )}
