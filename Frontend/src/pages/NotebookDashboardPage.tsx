@@ -1437,7 +1437,7 @@ export function NotebookDashboardPage() {
                             • {new Date(tx.createdAt).toLocaleString()}
                           </p>
                           {(tx.tags ?? []).length > 0 && (
-                            <div className="flex flex-wrap gap-1 pt-0.5">
+                            <div className="flex flex-wrap gap-1.5 pt-1">
                               {(tx.tags ?? []).map((tag) => {
                                 const isActiveTag = tagFilters.includes(tag);
                                 return (
@@ -1445,7 +1445,7 @@ export function NotebookDashboardPage() {
                                     key={tag}
                                     type="button"
                                     onClick={() => toggleTagFilter(tag)}
-                                    className={`badge badge-xs cursor-pointer transition ${
+                                    className={`inline-flex cursor-pointer items-center rounded-box border px-1.5 py-0.5 text-[11px] font-medium leading-tight transition ${
                                       isActiveTag
                                         ? "badge-primary"
                                         : "border-base-300 bg-base-200 text-base-content/80 hover:bg-base-300"
